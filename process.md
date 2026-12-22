@@ -27,12 +27,27 @@ Legenda: ⬜ da fare · 🟨 in corso · ✅ completato
 | # | Milestone | Stato |
 |---|-----------|-------|
 | M0 | Hardware e fattibilità | 🟨 |
-| M1 | Backup e preparazione | ⬜ |
+| M1 | Backup e preparazione | 🟨 |
 | M2 | Linux baseline (Switchroot) | ⬜ |
 | M3 | MVP: rootfs minimale, avvio automatico del frontend, RetroArch | ⬜ |
 | M4 | Frontend pixel art completo | ⬜ |
 | M5 | Ottimizzazione: avvio, consumi, profili energetici, temperature | ⬜ |
 | M6 | Release `0.1.0-alpha` | ⬜ |
+
+## A che punto siamo
+
+- ✅ Hardware confermato: Tegra X1 T210 (Erista), avvio via RCM + Hekate 6.5.6
+- ✅ Ricerca sulle soluzioni esistenti (Switchroot, Lakka, ES-DE): vedi [Feasibility Report](docs/FEASIBILITY_REPORT.md)
+- ✅ Immagine completa della microSD verificata con SHA-256
+- 🟨 Backup della memoria interna (BOOT0/BOOT1/RAW GPP)
+- ⬜ Baseline Switchroot L4T Noble 5.1.2 e test dello stack grafico senza desktop
+
+## Scelte di architettura
+
+- **Base:** Switchroot L4T Ubuntu Noble 24.04 (kernel e driver Tegra), alleggerita senza desktop.
+- **Avvio:** Hekate con autoboot diretto su pistachioOS, nessun menu. Su Erista l'avvio a freddo passa da RCM; il tasto Power usa la sospensione, così il jig serve solo dopo uno spegnimento completo. Un modchip resta un'opzione futura, senza impatto sul software.
+- **Grafica:** da decidere con i test sul dispositivo: KMS diretto se supportato, altrimenti un server X minimale in kiosk, senza window manager né desktop.
+- **Memoria interna:** mai scritta. Horizon OS resta come uscita di emergenza.
 
 ## Principi
 
@@ -53,6 +68,7 @@ Chi lo usa importa i propri dump, posseduti legalmente.
 ## Changelog del processo
 
 - **2026-12-22**: Progetto avviato. Repository pubblicato con licenza MIT.
+- **2026-12-22**: Hardware confermato (Erista), bozza del feasibility report, backup completo della microSD.
 
 ---
 
