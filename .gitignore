@@ -7,3 +7,7 @@ backups/
 prod.keys
 title.keys
 output/
+
+# Documenti interni (non pubblici)
+prompt.md
+progress.md
