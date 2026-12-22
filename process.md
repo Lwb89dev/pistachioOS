@@ -15,7 +15,7 @@ Questo documento indica a che punto è il progetto. Viene aggiornato a ogni trag
 
 | | |
 |---|---|
-| **Fase** | Milestone 0: hardware e fattibilità |
+| **Fase** | Milestone 2: Linux baseline |
 | **Release target** | `0.1.0-alpha` |
 | **Hardware target** | Nintendo Switch Erista / Tegra X1 / ARM64 |
 | **Ultimo aggiornamento** | 2026-12-22 |
@@ -27,8 +27,8 @@ Legenda: ⬜ da fare · 🟨 in corso · ✅ completato
 | # | Milestone | Stato |
 |---|-----------|-------|
 | M0 | Hardware e fattibilità | 🟨 |
-| M1 | Backup e preparazione | 🟨 |
-| M2 | Linux baseline (Switchroot) | ⬜ |
+| M1 | Backup e preparazione | ✅ |
+| M2 | Linux baseline (Switchroot) | 🟨 |
 | M3 | MVP: rootfs minimale, avvio automatico del frontend, RetroArch | ⬜ |
 | M4 | Frontend pixel art completo | ⬜ |
 | M5 | Ottimizzazione: avvio, consumi, profili energetici, temperature | ⬜ |
@@ -39,8 +39,10 @@ Legenda: ⬜ da fare · 🟨 in corso · ✅ completato
 - ✅ Hardware confermato: Tegra X1 T210 (Erista), avvio via RCM + Hekate 6.5.6
 - ✅ Ricerca sulle soluzioni esistenti (Switchroot, Lakka, ES-DE): vedi [Feasibility Report](docs/FEASIBILITY_REPORT.md)
 - ✅ Immagine completa della microSD verificata con SHA-256
-- 🟨 Backup della memoria interna (BOOT0/BOOT1/RAW GPP)
-- ⬜ Baseline Switchroot L4T Noble 5.1.2 e test dello stack grafico senza desktop
+- ✅ Backup della memoria interna (BOOT0/BOOT1/RAW GPP) verificato
+- ✅ microSD ripartizionata (FAT32 16 GB per l'avvio, ext4 103 GB per il sistema)
+- ✅ Baseline Switchroot L4T Noble 5.1.2 installata e avviata
+- ⬜ Test hardware (GPU, stack grafico senza desktop, audio, Joy-Con, sospensione, temperature)
 
 ## Scelte di architettura
 
@@ -69,6 +71,7 @@ Chi lo usa importa i propri dump, posseduti legalmente.
 
 - **2026-12-22**: Progetto avviato. Repository pubblicato con licenza MIT.
 - **2026-12-22**: Hardware confermato (Erista), bozza del feasibility report, backup completo della microSD.
+- **2026-12-22**: Backup completati (M1). Prima installazione di Switchroot L4T Noble 5.1.2 avviata sul dispositivo.
 
 ---
 
