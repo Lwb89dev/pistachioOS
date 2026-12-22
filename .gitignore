@@ -11,3 +11,6 @@ output/
 # Documenti interni (non pubblici)
 prompt.md
 progress.md
+
+# Strumenti locali (injector RCM, payload scaricati)
+tools/
