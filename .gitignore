@@ -1,0 +1,9 @@
+# Mai committare backup, dump o dati della console
+backups/
+*.img
+*.bin
+*.raw
+*.sha256.local
+prod.keys
+title.keys
+output/
