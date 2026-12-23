@@ -44,6 +44,9 @@ Legenda: ⬜ da fare · 🟨 in corso · ✅ completato
 - ✅ Baseline Switchroot L4T Noble 5.1.2 installata e avviata
 - ✅ Test hardware principali: OpenGL 4.6 / GLES 3.2 su X11, Vulkan 1.1 rilevato, casse, Joy-Con attaccati, sospensione ripetuta (8 cicli su 8): vedi [Hardware tests](docs/HARDWARE_TESTS.md)
 - ✅ Prima sessione console: X e RetroArch senza desktop, con Joy-Con configurati e tasto Power in sospensione. RAM usata: 648 MiB, contro 1742 con il desktop
+- ✅ pistachioOS si avvia da solo al posto del desktop, che resta installato solo come riserva in caso di guasto
+- ✅ Comandi da console: Joy-Con, levetta come croce, touch, tasti volume, Power breve per la sospensione e lungo per lo spegnimento
+- ⬜ Prossimi passi: rimozione del desktop, interfaccia da console portatile, programma per PC per copiare i propri dump
 - ⬜ Test rimasti: consumo in sospensione prolungata, temperature sotto carico, dock, cuffie, Joy-Con Bluetooth
 
 ## Scelte di architettura
@@ -75,6 +78,7 @@ Chi lo usa importa i propri dump, posseduti legalmente.
 - **2026-12-22**: Hardware confermato (Erista), bozza del feasibility report, backup completo della microSD.
 - **2026-12-22**: Backup completati (M1). Prima installazione di Switchroot L4T Noble 5.1.2 avviata sul dispositivo.
 - **2026-12-23**: Test hardware principali superati. KMS diretto escluso, scelto un server X minimale. Inizio di M3: prima sessione console funzionante sul dispositivo.
+- **2026-12-23**: Avvio diretto in pistachioOS dopo un'accensione a freddo. Sistemati volume, touch, spegnimento e tasti dei Joy-Con che restavano bloccati.
 
 ---
 

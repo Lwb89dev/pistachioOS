@@ -1,0 +1,33 @@
+# Starts the console interface on the internal display, in place of a display manager.
+# @USER@ is filled in by the installer. If the interface keeps failing, the old desktop starts instead.
+# After=lightdm: wait until its X server is gone. RestartMode=direct: use OnFailure only after the last retry.
+[Unit]
+Description=pistachioOS interface
+After=systemd-user-sessions.service plymouth-quit.service getty@tty7.service lightdm.service joycond.service
+Conflicts=getty@tty7.service lightdm.service plymouth-quit.service
+StartLimitIntervalSec=90
+StartLimitBurst=4
+OnFailure=lightdm.service
+
+[Service]
+User=@USER@
+SupplementaryGroups=input
+PAMName=login
+TTYPath=/dev/tty7
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+WorkingDirectory=~
+Environment=XDG_SESSION_TYPE=x11 XDG_SESSION_CLASS=user XDG_SESSION_DESKTOP=pistachioos
+ExecStart=/usr/bin/xinit /usr/local/bin/pistachio-session -- /usr/bin/X :0 vt7 -core -keeptty -nocursor -nolisten tcp
+# xinit also exits with 1 when it is stopped on purpose. Repeated failures still hit the start limit.
+SuccessExitStatus=1
+Restart=always
+RestartMode=direct
+RestartSec=1
+TimeoutStopSec=15
+
+[Install]
+Alias=display-manager.service

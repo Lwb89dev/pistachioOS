@@ -1,0 +1,76 @@
+#!/usr/bin/python3 -I
+"""Volume keys for the console session. Reads the side buttons and drives PulseAudio."""
+import glob
+import os
+import re
+import select
+import struct
+import subprocess
+import sys
+import time
+
+EVENT = struct.Struct("llHHi")
+EV_KEY = 1
+STEP = {114: -5, 115: 5}  # KEY_VOLUMEDOWN, KEY_VOLUMEUP
+SINK = "@DEFAULT_SINK@"
+FIRST_VOLUME = 40
+
+
+def pactl(*args):
+    try:
+        return subprocess.run(["pactl", *args], capture_output=True, text=True, timeout=3,
+                              env={**os.environ, "LC_ALL": "C"}).stdout
+    except subprocess.TimeoutExpired:
+        return ""
+
+
+def change(step):
+    match = re.search(r"(\d+)%", pactl("get-sink-volume", SINK))
+    if match:
+        pactl("set-sink-volume", SINK, "%d%%" % max(0, min(100, int(match[1]) + step)))
+
+
+def find_keys():
+    for name in glob.glob("/sys/class/input/event*/device/name"):
+        with open(name) as f:
+            if f.read().strip() == "gpio-keys":
+                return "/dev/input/" + name.split("/")[4]
+    sys.exit("pistachio-volume: volume keys not found")
+
+
+def first_run(marker):
+    """Start at a moderate level once. PulseAudio remembers the volume afterwards."""
+    if not os.path.exists(marker):
+        for _ in range(20):
+            if "%" in pactl("get-sink-volume", SINK):
+                pactl("set-sink-volume", SINK, "%d%%" % FIRST_VOLUME)
+                open(marker, "w").close()
+                return
+            time.sleep(0.5)
+
+
+def main():
+    if len(sys.argv) > 2:
+        first_run(sys.argv[2])
+    fd = os.open(sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else find_keys(), os.O_RDONLY)
+    held = None
+    wait = None
+    while True:
+        if not select.select([fd], [], [], wait)[0]:
+            change(STEP[held])  # the keys have no hardware repeat
+            wait = 0.12
+            continue
+        data = os.read(fd, EVENT.size * 16)
+        if not data:
+            return
+        for _, _, kind, code, value in EVENT.iter_unpack(data[:len(data) // EVENT.size * EVENT.size]):
+            if kind != EV_KEY or code not in STEP:
+                continue
+            if value == 1:
+                held, wait = code, 0.4
+                change(STEP[code])
+            elif value == 0 and code == held:
+                held = wait = None
+
+
+main()

@@ -50,6 +50,15 @@ with a stock Switchroot Ubuntu Noble 5.1.2 (Unity) image. Nothing was tuned befo
    same key timing with a different error code. The interface should say that the console is suspending.
 6. **The console session needs far less memory.** Used RAM is 648 MiB with RetroArch in its menu, against 1742 MiB
    on the Unity desktop.
+7. **RetroArch's `udev` controller driver can leave buttons stuck.** The kernel drops queued input when a reader falls
+   behind, which was seen on the console during start-up and play. RetroArch 1.18.0 does not handle that notice
+   (`SYN_DROPPED`), so a lost release keeps the button held. With a release dropped on purpose, `udev` misbehaved in
+   3 of 3 runs (Down ignored in two, endless scrolling in one) and `sdl2` was correct in 3 of 3. The session uses `sdl2`.
+   Why Down was ignored is not explained.
+8. **True fullscreen breaks touch in RetroArch.** It captures the mouse and moves the pointer back to the centre.
+   Windowed fullscreen covers the same area without a desktop and does not.
+9. **The Power button reports `KEY_SLEEP`.** logind therefore needs the `HandleSuspendKey` settings for it, not only
+   `HandlePowerKey`.
 
 ## Remaining tests
 
@@ -59,6 +68,7 @@ with a stock Switchroot Ubuntu Noble 5.1.2 (Unity) image. Nothing was tuned befo
 - [x] Joy-Con buttons and sticks, attached
 - [ ] Joy-Con over Bluetooth
 - [x] Suspend and resume, repeated
+- [x] Cold boot straight into the console session
 - [ ] Overnight suspend, with battery drain measured
 - [ ] Dock output
 - [ ] Temperatures and clocks under sustained GPU load

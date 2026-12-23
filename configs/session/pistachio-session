@@ -1,6 +1,7 @@
 #!/bin/sh
 # pistachioOS console session: RetroArch directly on X, no desktop and no window manager.
-# A clean exit returns to the login screen. After three crashes in a row it gives up and does the same.
+# Started by pistachio-ui.service, which starts it again whenever it ends.
+# After three crashes in a row it reports a failure, so the service can fall back to the desktop.
 SHARE=${PISTACHIO_SHARE:-/usr/local/share/pistachio}
 DATA=${PISTACHIO_DATA:-/userdata}
 RETROARCH=${PISTACHIO_RETROARCH:-retroarch}
@@ -12,13 +13,31 @@ mkdir -p "$DATA/config/retroarch" "$DATA/logs" || exit 1
 [ -f "$LOG" ] && mv -f "$LOG" "$LOG.old"
 exec >"$LOG" 2>&1
 
+# A desktop session that just ended can leave services behind. They attach to this display and rotate it.
+systemctl --user --no-block stop graphical-session.target unity-session.target \
+    unity-settings-daemon.service unity7.service unity-panel-service.service 2>/dev/null
+# compiz can ignore the stop request for 90 seconds, and the settings daemon waits for it.
+# Their desktop is already gone, so end both now. The stop queued above keeps them from restarting.
+systemctl --user kill --signal=KILL unity7.service unity-settings-daemon.service 2>/dev/null
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    pgrep -u "$(id -u)" -f '^/usr/(bin/compiz|lib/unity-settings-daemon/unity-settings-daemon)' >/dev/null || break
+    sleep 0.3
+done
+xprop -root -remove _NET_SUPPORTING_WM_CHECK  # left by compiz, makes RetroArch abort
+xrandr --output DSI-0 --rotate normal
+xinput set-prop touchscreen "Coordinate Transformation Matrix" 1 0 0 0 1 0 0 0 1
+
 xset s off -dpms
 xsetroot -solid black 2>/dev/null
+
+"${PISTACHIO_VOLUME:-/usr/local/bin/pistachio-volume}" "" "$DATA/config/.volume-initialised" &
+volume=$!
+trap 'kill "$volume" 2>/dev/null' EXIT
 
 crashes=0
 while [ "$crashes" -lt 3 ]; do
     start=$(date +%s)
-    "$RETROARCH" --verbose --config "$CFG"
+    "$RETROARCH" --verbose --config "$CFG" --appendconfig "$SHARE/system.cfg"
     status=$?
     [ "$status" -eq 0 ] && exit 0
     [ $(($(date +%s) - start)) -gt 60 ] && crashes=0
