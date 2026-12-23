@@ -1,0 +1,29 @@
+#!/bin/sh
+# pistachioOS console session: RetroArch directly on X, no desktop and no window manager.
+# A clean exit returns to the login screen. After three crashes in a row it gives up and does the same.
+SHARE=${PISTACHIO_SHARE:-/usr/local/share/pistachio}
+DATA=${PISTACHIO_DATA:-/userdata}
+RETROARCH=${PISTACHIO_RETROARCH:-retroarch}
+CFG="$DATA/config/retroarch/retroarch.cfg"
+LOG="$DATA/logs/session.log"
+
+mkdir -p "$DATA/config/retroarch" "$DATA/logs" || exit 1
+[ -f "$CFG" ] || cp "$SHARE/retroarch.cfg" "$CFG" || exit 1
+[ -f "$LOG" ] && mv -f "$LOG" "$LOG.old"
+exec >"$LOG" 2>&1
+
+xset s off -dpms
+xsetroot -solid black 2>/dev/null
+
+crashes=0
+while [ "$crashes" -lt 3 ]; do
+    start=$(date +%s)
+    "$RETROARCH" --verbose --config "$CFG"
+    status=$?
+    [ "$status" -eq 0 ] && exit 0
+    [ $(($(date +%s) - start)) -gt 60 ] && crashes=0
+    crashes=$((crashes + 1))
+    echo "pistachio-session: RetroArch exited with status $status (crash $crashes of 3)"
+    sleep 1
+done
+exit 1

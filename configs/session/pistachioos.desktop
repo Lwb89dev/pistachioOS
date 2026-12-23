@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=pistachioOS
+Comment=Console session: X server and RetroArch only
+Exec=/usr/local/bin/pistachio-session
+TryExec=/usr/local/bin/pistachio-session

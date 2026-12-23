@@ -22,7 +22,7 @@ with a stock Switchroot Ubuntu Noble 5.1.2 (Unity) image. Nothing was tuned befo
 | Joy-Con (Bluetooth) | Not tested | |
 | Touchscreen | OK | on-screen keyboard used during setup |
 | Wi-Fi | OK | SSH over WLAN |
-| Suspend / resume | OK, one cycle | suspend to RAM on battery for 178 s; Wi-Fi, GL and Joy-Con devices present afterwards |
+| Suspend / resume | OK | 8 of 8 timer-woken cycles of about 18 s with RetroArch running, plus manual suspends of up to 29 minutes |
 | Battery | OK | reported; full charge is 92% of design capacity |
 
 ## Baseline numbers
@@ -45,6 +45,11 @@ with a stock Switchroot Ubuntu Noble 5.1.2 (Unity) image. Nothing was tuned befo
    also select the NVIDIA device explicitly, or they may pick llvmpipe (software rendering).
 4. **Memory can be recovered.** GNOME Software (about 467 MiB) and Update Manager (about 309 MiB) were the largest
    processes by resident memory. The console image needs neither.
+5. **A second Power press while the console is falling asleep cancels the suspend.** Entering suspend takes about
+   3 seconds, but the screen goes dark earlier. This was reproduced on purpose once; an earlier failure shows the
+   same key timing with a different error code. The interface should say that the console is suspending.
+6. **The console session needs far less memory.** Used RAM is 648 MiB with RetroArch in its menu, against 1742 MiB
+   on the Unity desktop.
 
 ## Remaining tests
 
@@ -53,7 +58,7 @@ with a stock Switchroot Ubuntu Noble 5.1.2 (Unity) image. Nothing was tuned befo
 - [ ] Audio playback: headphones, HDMI, and speakers after resume
 - [x] Joy-Con buttons and sticks, attached
 - [ ] Joy-Con over Bluetooth
-- [x] Suspend and resume, one short cycle
-- [ ] Suspend and resume, repeated and overnight, with battery drain measured
+- [x] Suspend and resume, repeated
+- [ ] Overnight suspend, with battery drain measured
 - [ ] Dock output
 - [ ] Temperatures and clocks under sustained GPU load
