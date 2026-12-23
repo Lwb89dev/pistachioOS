@@ -15,10 +15,10 @@ Questo documento indica a che punto è il progetto. Viene aggiornato a ogni trag
 
 | | |
 |---|---|
-| **Fase** | Milestone 2: Linux baseline |
+| **Fase** | Milestone 3: MVP (ultimi test di M2 in parallelo) |
 | **Release target** | `0.1.0-alpha` |
 | **Hardware target** | Nintendo Switch Erista / Tegra X1 / ARM64 |
-| **Ultimo aggiornamento** | 2026-12-22 |
+| **Ultimo aggiornamento** | 2026-12-23 |
 
 Legenda: ⬜ da fare · 🟨 in corso · ✅ completato
 
@@ -29,7 +29,7 @@ Legenda: ⬜ da fare · 🟨 in corso · ✅ completato
 | M0 | Hardware e fattibilità | 🟨 |
 | M1 | Backup e preparazione | ✅ |
 | M2 | Linux baseline (Switchroot) | 🟨 |
-| M3 | MVP: rootfs minimale, avvio automatico del frontend, RetroArch | ⬜ |
+| M3 | MVP: rootfs minimale, avvio automatico del frontend, RetroArch | 🟨 |
 | M4 | Frontend pixel art completo | ⬜ |
 | M5 | Ottimizzazione: avvio, consumi, profili energetici, temperature | ⬜ |
 | M6 | Release `0.1.0-alpha` | ⬜ |
@@ -42,13 +42,14 @@ Legenda: ⬜ da fare · 🟨 in corso · ✅ completato
 - ✅ Backup della memoria interna (BOOT0/BOOT1/RAW GPP) verificato
 - ✅ microSD ripartizionata (FAT32 16 GB per l'avvio, ext4 103 GB per il sistema)
 - ✅ Baseline Switchroot L4T Noble 5.1.2 installata e avviata
-- ⬜ Test hardware (GPU, stack grafico senza desktop, audio, Joy-Con, sospensione, temperature)
+- ✅ Test hardware principali: OpenGL 4.6 / GLES 3.2 su X11, Vulkan 1.1 rilevato, casse, Joy-Con attaccati, un ciclo di sospensione: vedi [Hardware tests](docs/HARDWARE_TESTS.md)
+- ⬜ Test rimasti: sospensione prolungata, temperature sotto carico, dock, cuffie, Joy-Con Bluetooth
 
 ## Scelte di architettura
 
 - **Base:** Switchroot L4T Ubuntu Noble 24.04 (kernel e driver Tegra), alleggerita senza desktop.
 - **Avvio:** Hekate con autoboot diretto su pistachioOS, nessun menu. Su Erista l'avvio a freddo passa da RCM; il tasto Power usa la sospensione, così il jig serve solo dopo uno spegnimento completo. Un modchip resta un'opzione futura, senza impatto sul software.
-- **Grafica:** da decidere con i test sul dispositivo: KMS diretto se supportato, altrimenti un server X minimale in kiosk, senza window manager né desktop.
+- **Grafica:** server X minimale in kiosk, senza desktop. KMS diretto è stato provato sul dispositivo e non è utilizzabile con il driver Tegra.
 - **Memoria interna:** mai scritta. Horizon OS resta come uscita di emergenza.
 
 ## Principi
@@ -72,6 +73,7 @@ Chi lo usa importa i propri dump, posseduti legalmente.
 - **2026-12-22**: Progetto avviato. Repository pubblicato con licenza MIT.
 - **2026-12-22**: Hardware confermato (Erista), bozza del feasibility report, backup completo della microSD.
 - **2026-12-22**: Backup completati (M1). Prima installazione di Switchroot L4T Noble 5.1.2 avviata sul dispositivo.
+- **2026-12-23**: Test hardware principali superati. KMS diretto escluso, scelto un server X minimale. Inizio di M3.
 
 ---
 
