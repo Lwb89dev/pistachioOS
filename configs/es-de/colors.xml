@@ -1,0 +1,29 @@
+<!-- pistachioOS colours for the Modern theme -->
+<theme>
+    <colorScheme name="dark">
+        <variables>
+            <colorSchemeName>dark</colorSchemeName>
+            <backgroundColor>20261d</backgroundColor>
+            <backgroundColor2>1a1f18</backgroundColor2>
+            <mainColor>a9d67f</mainColor>
+            <highlightColor>d4f0b5</highlightColor>
+            <secondaryColor>f3f1e4</secondaryColor>
+            <tertiaryColor>8b9582</tertiaryColor>
+            <systemColor>6f9a4b</systemColor>
+            <placeholderColor>3a4434</placeholderColor>
+        </variables>
+    </colorScheme>
+    <colorScheme name="light">
+        <variables>
+            <colorSchemeName>light</colorSchemeName>
+            <backgroundColor>eef3e2</backgroundColor>
+            <backgroundColor2>f7f9ef</backgroundColor2>
+            <mainColor>4f7a2c</mainColor>
+            <highlightColor>93c572</highlightColor>
+            <secondaryColor>2b2a20</secondaryColor>
+            <tertiaryColor>5f6656</tertiaryColor>
+            <systemColor>6f9a4b</systemColor>
+            <placeholderColor>ffffff</placeholderColor>
+        </variables>
+    </colorScheme>
+</theme>

@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!-- Start RetroArch through the pistachioOS launcher. All other rules come from ES-DE. -->
+<ruleList>
+    <emulator name="RETROARCH">
+        <rule type="systempath">
+            <entry>pistachio-retroarch</entry>
+        </rule>
+    </emulator>
+</ruleList>

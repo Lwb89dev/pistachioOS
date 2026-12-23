@@ -1,0 +1,35 @@
+#!/usr/bin/python3 -I
+"""Run a RetroArch game from the frontend, then give the frontend its input focus back.
+
+There is no window manager to do it, and the frontend ignores controllers while unfocused.
+"""
+import ctypes
+import os
+import subprocess
+import sys
+
+SHARE = os.environ.get("PISTACHIO_SHARE", "/usr/local/share/pistachio")
+DATA = os.environ.get("PISTACHIO_DATA", "/userdata")
+CONFIG = os.environ.get("PISTACHIO_CONFIG", DATA + "/config/retroarch/retroarch.cfg")
+
+x11 = ctypes.CDLL("libX11.so.6")
+x11.XOpenDisplay.restype = ctypes.c_void_p
+x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+x11.XGetInputFocus.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_int)]
+x11.XSetInputFocus.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_ulong]
+x11.XCloseDisplay.argtypes = [ctypes.c_void_p]
+
+display = x11.XOpenDisplay(None)
+window, revert = ctypes.c_ulong(), ctypes.c_int()
+if display:
+    x11.XGetInputFocus(display, ctypes.byref(window), ctypes.byref(revert))
+
+with open(DATA + "/logs/retroarch.log", "w") as log:
+    status = subprocess.run(["retroarch", "--verbose", "--config", CONFIG,
+                             "--appendconfig", SHARE + "/system.cfg|" + SHARE + "/frontend.cfg", *sys.argv[1:]],
+                            stdout=log, stderr=log).returncode
+
+if display and window.value > 1:  # 0 and 1 mean "no window" and "whatever is under the pointer"
+    x11.XSetInputFocus(display, window.value, 1, 0)
+    x11.XCloseDisplay(display)
+sys.exit(status if status >= 0 else 128 - status)

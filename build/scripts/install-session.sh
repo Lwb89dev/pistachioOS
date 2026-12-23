@@ -7,6 +7,7 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")/../../configs" && pwd)"
 PACKAGES=(xinit x11-utils x11-xserver-utils xinput xserver-xorg-legacy retroarch libretro-nestopia libretro-snes9x libretro-genesisplusgx libretro-gambatte libretro-mgba)
 SHARE=/usr/local/share/pistachio
+ESDE_DEB="$SRC/../packages/es-de_3.5.0-aarch64.deb"  # built by build/es-de/build.sh
 PAD="Nintendo Switch Combined Joy-Cons.cfg"
 UNIT=/etc/systemd/system/pistachio-ui.service
 DM=/etc/systemd/system/display-manager.service
@@ -26,12 +27,22 @@ install)
     done
     install -D -m 644 "$SRC/retroarch/retroarch.cfg" "$SHARE/retroarch.cfg"
     install -D -m 644 "$SRC/retroarch/system.cfg" "$SHARE/system.cfg"
+    install -D -m 644 "$SRC/retroarch/frontend.cfg" "$SHARE/frontend.cfg"
+    if [ -f "$ESDE_DEB" ]; then
+        apt-get install -y --no-install-recommends "$(realpath "$ESDE_DEB")"
+        install -D -m 644 "$SRC/es-de/es_settings.xml" "$SHARE/es-de/es_settings.xml"
+        install -D -m 644 "$SRC/es-de/es_find_rules.xml" "$SHARE/es-de/es_find_rules.xml"
+        bash "$SRC/../build/scripts/make-theme.sh" /usr/share/es-de/themes/modern-es-de "$SHARE/es-de/theme"
+    else
+        echo "note: no ES-DE package found, RetroArch stays the main screen"
+    fi
     install -D -m 644 "$SRC/controllers/udev/$PAD" "$SHARE/autoconfig/udev/$PAD"
     install -D -m 644 "$SRC/controllers/sdl2/$PAD" "$SHARE/autoconfig/sdl2/$PAD"
     install -D -m 644 "$SRC/systemd/10-pistachio-power-key.conf" "$LOGIND"
     install -D -m 644 "$SRC/xorg/90-pistachio-input.conf" "$XINPUT"
     install -D -m 755 "$SRC/session/pistachio-session" /usr/local/bin/pistachio-session
     install -D -m 755 "$SRC/session/pistachio-volume" /usr/local/bin/pistachio-volume
+    install -D -m 755 "$SRC/session/pistachio-retroarch" /usr/local/bin/pistachio-retroarch
     sed "s/@USER@/$owner/" "$SRC/systemd/pistachio-ui.service" > "$UNIT"
     chmod 644 "$UNIT"
     rm -f /usr/share/xsessions/pistachioos.desktop  # from the first version of this script
@@ -43,8 +54,9 @@ install)
 uninstall)
     systemctl disable pistachio-ui.service || true
     ln -sfn /lib/systemd/system/lightdm.service "$DM"
-    rm -f "$UNIT" "$LOGIND" "$XINPUT" /usr/local/bin/pistachio-session /usr/local/bin/pistachio-volume \
-        "$SHARE/retroarch.cfg" "$SHARE/system.cfg" "$SHARE/autoconfig/udev/$PAD" "$SHARE/autoconfig/sdl2/$PAD"
+    rm -f "$UNIT" "$LOGIND" "$XINPUT" /usr/local/bin/pistachio-session /usr/local/bin/pistachio-volume /usr/local/bin/pistachio-retroarch \
+        "$SHARE/retroarch.cfg" "$SHARE/system.cfg" "$SHARE/frontend.cfg" "$SHARE/autoconfig/udev/$PAD" "$SHARE/autoconfig/sdl2/$PAD"
+    [ ! -d "$SHARE/es-de" ] || rm -r "$SHARE/es-de"
     rmdir --ignore-fail-on-non-empty "$SHARE/autoconfig/udev" "$SHARE/autoconfig/sdl2" "$SHARE/autoconfig" "$SHARE" 2>/dev/null || true
     systemctl daemon-reload
     systemctl kill -s HUP systemd-logind

@@ -1,0 +1,8 @@
+# ARM64 build environment for ES-DE, matching the Ubuntu 24.04 base on the console.
+FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    build-essential cmake gettext file pkg-config ca-certificates \
+    libharfbuzz-dev libicu-dev libsdl2-dev libavcodec-dev libavfilter-dev libavformat-dev libavutil-dev \
+    libfreeimage-dev libfreetype-dev libgit2-dev libcurl4-openssl-dev libpugixml-dev libasound2-dev \
+    libbluetooth-dev libgl1-mesa-dev libgles-dev libpoppler-cpp-dev \
+    && rm -rf /var/lib/apt/lists/*
