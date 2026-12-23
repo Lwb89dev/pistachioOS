@@ -1,0 +1,11 @@
+<?xml version="1.0" standalone='no'?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<!-- Lets Pistachio Drop find the console on the home network. @USER@ is filled in by the installer. -->
+<service-group>
+  <name replace-wildcards="yes">pistachioOS on %h</name>
+  <service>
+    <type>_pistachio._tcp</type>
+    <port>22</port>
+    <txt-record>user=@USER@</txt-record>
+  </service>
+</service-group>

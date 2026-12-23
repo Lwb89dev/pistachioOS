@@ -32,4 +32,6 @@ with open(DATA + "/logs/retroarch.log", "w") as log:
 if display and window.value > 1:  # 0 and 1 mean "no window" and "whatever is under the pointer"
     x11.XSetInputFocus(display, window.value, 1, 0)
     x11.XCloseDisplay(display)
+if os.path.exists(os.environ.get("PISTACHIO_FLAG", "/run/user/%d/pistachio-refresh" % os.getuid())):
+    subprocess.run(["pkill", "-TERM", "-u", str(os.getuid()), "-x", "es-de"])  # games arrived: read the list again
 sys.exit(status if status >= 0 else 128 - status)

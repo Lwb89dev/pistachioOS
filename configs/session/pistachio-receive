@@ -1,0 +1,153 @@
+#!/usr/bin/python3 -I
+"""Receive games from Pistachio Drop. This is the only thing the PC app's SSH key may run.
+
+One request per connection: a JSON line on stdin, JSON lines on stdout. For "put", the file follows the
+request once the answer says "ready". Files appear in the ROM folder only when complete and verified.
+"""
+import hashlib
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+
+DATA = os.environ.get("PISTACHIO_DATA", "/userdata")
+REFRESH_FLAG = os.environ.get("PISTACHIO_FLAG", "/run/user/%d/pistachio-refresh" % os.getuid())
+SPARE = 500 * 1024 * 1024  # keep this much of the card free
+SYSTEMS = {
+    "nes": ["nes", "unf", "unif"],
+    "snes": ["sfc", "smc", "fig", "swc", "bin"],
+    "gb": ["gb"],
+    "gbc": ["gbc"],
+    "gba": ["gba", "agb", "bin"],
+    "megadrive": ["md", "gen", "smd", "68k", "bin"],
+    "mastersystem": ["sms", "bin"],
+    "gamegear": ["gg", "bin"],
+}
+ARCHIVES = ["zip", "7z"]
+MEDIA = os.path.join(DATA, "config/es-de/downloaded_media")  # where ES-DE looks for pictures
+PNG = b"\x89PNG\r\n\x1a\n"
+
+
+class Refused(Exception):
+    pass
+
+
+def answer(**values):
+    print(json.dumps(values), flush=True)
+
+
+def status():
+    games, covers = {}, {}
+    for system in SYSTEMS:
+        folder = os.path.join(DATA, "roms", system)
+        if os.path.isdir(folder):
+            games[system] = sorted(n for n in os.listdir(folder) if not n.startswith("."))
+        folder = os.path.join(MEDIA, system, "covers")
+        if os.path.isdir(folder):
+            covers[system] = sorted(n.rpartition(".")[0] for n in os.listdir(folder) if not n.startswith("."))
+    answer(ok=True, version=2, free=max(0, shutil.disk_usage(DATA).free - SPARE), games=games, covers=covers)
+
+
+def put(request, stream):
+    """Add a game, or with "cover" the picture of a game that is already here."""
+    cover = request["op"] == "cover"
+    system, name = request.get("system"), request.get("name")
+    size, digest = request.get("size"), request.get("sha256")
+    if system not in SYSTEMS:
+        raise Refused("unknown-system")
+    if (not isinstance(name, str) or not name.isprintable() or "/" in name or name.startswith(".")
+            or len(name.encode()) > 200 or name.rpartition(".")[2].lower() not in SYSTEMS[system] + ARCHIVES):
+        raise Refused("bad-name")
+    if type(size) is not int or size <= 0 or not isinstance(digest, str):
+        raise Refused("bad-request")
+    if size > shutil.disk_usage(DATA).free - SPARE:
+        raise Refused("no-space")
+    folder = os.path.join(DATA, "roms", system)
+    if cover:
+        if size > 10 << 20:
+            raise Refused("bad-request")
+        if not os.path.isfile(os.path.join(folder, name)):
+            raise Refused("no-game")
+        folder, name = os.path.join(MEDIA, system, "covers"), name.rpartition(".")[0] + ".png"
+    os.makedirs(folder, exist_ok=True)
+    target = os.path.join(folder, name)
+    replace = request.get("replace") is True
+    if os.path.lexists(target) and not replace:
+        raise Refused("exists")
+
+    part = os.path.join(folder, ".pistachio-%d.part" % os.getpid())
+    with open(part, "xb") as out:
+        try:
+            answer(ok=True, ready=True)
+            seen, left = hashlib.sha256(), size
+            while left:
+                block = stream.read(min(left, 1 << 20))
+                if not block:
+                    raise Refused("interrupted")
+                if cover and left == size and not block.startswith(PNG):
+                    raise Refused("damaged")
+                out.write(block)
+                seen.update(block)
+                left -= len(block)
+            out.flush()
+            os.fsync(out.fileno())
+            if seen.hexdigest() != digest:
+                raise Refused("damaged")
+            if replace:
+                os.replace(part, target)
+            else:
+                os.link(part, target)  # unlike a rename, this never overwrites
+        except FileExistsError:
+            raise Refused("exists")
+        finally:
+            if os.path.lexists(part):
+                os.unlink(part)
+    answer(ok=True, done=True)
+
+
+def running(name):
+    found = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", name], capture_output=True, text=True)
+    return [int(pid) for pid in found.stdout.split()]
+
+
+def refresh():
+    """ES-DE reads the game list only when it starts, so restart it, but never during a game."""
+    frontend = running("es-de")
+    if not frontend:
+        answer(ok=True, result="not-running")
+        return
+    open(REFRESH_FLAG, "w").close()
+    if running("retroarch"):
+        answer(ok=True, result="after-game")  # pistachio-retroarch does it when the game ends
+        return
+    for pid in frontend:
+        os.kill(pid, signal.SIGTERM)
+    answer(ok=True, result="reloaded")
+
+
+def main():
+    signal.signal(signal.SIGHUP, lambda *_: sys.exit(1))  # connection lost: leave through the cleanup above
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    stream = sys.stdin.buffer
+    try:
+        request = json.loads(stream.readline(65536))
+        operation = request.get("op")
+        if operation == "status":
+            status()
+        elif operation in ("put", "cover"):
+            put(request, stream)
+        elif operation == "refresh":
+            refresh()
+        else:
+            raise Refused("bad-request")
+    except Refused as error:
+        answer(ok=False, error=str(error))
+    except (ValueError, AttributeError, TypeError):
+        answer(ok=False, error="bad-request")
+    except OSError as error:
+        answer(ok=False, error="disk", detail=error.strerror)
+
+
+main()

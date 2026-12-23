@@ -47,7 +47,8 @@ Legenda: ⬜ da fare · 🟨 in corso · ✅ completato
 - ✅ pistachioOS si avvia da solo al posto del desktop, che resta installato solo come riserva in caso di guasto
 - ✅ Comandi da console: Joy-Con, levetta come croce, touch, tasti volume, Power breve per la sospensione e lungo per lo spegnimento
 - ✅ Schermata principale da console: ES-DE 3.5.0 compilato per la Switch, con i colori di pistachioOS. Da lì si avvia un gioco e, chiudendolo, si torna all'elenco
-- ⬜ Prossimi passi: programma per PC per copiare i propri dump, rimozione del desktop, tema originale di pistachioOS
+- ✅ [Pistachio Drop](apps/pistachio-drop/README.md), app per Linux: si trascinano i propri dump e arrivano sulla console via Wi-Fi, con la copertina
+- ⬜ Prossimi passi: emulatore NES predefinito, rimozione del desktop, tema originale di pistachioOS
 - ⬜ Test rimasti: consumo in sospensione prolungata, temperature sotto carico, dock, cuffie, Joy-Con Bluetooth
 
 ## Scelte di architettura
@@ -81,10 +82,12 @@ Chi lo usa importa i propri dump, posseduti legalmente.
 - **2026-12-23**: Test hardware principali superati. KMS diretto escluso, scelto un server X minimale. Inizio di M3: prima sessione console funzionante sul dispositivo.
 - **2026-12-23**: Avvio diretto in pistachioOS dopo un'accensione a freddo. Sistemati volume, touch, spegnimento e tasti dei Joy-Con che restavano bloccati.
 - **2026-12-23**: ES-DE diventa la schermata principale. Se non parte, la console apre RetroArch e poi il desktop di riserva.
+- **2026-12-23**: Prima versione di Pistachio Drop, provata copiando giochi e copertine sulla console.
 
 ## Componenti di terze parti
 
 - [ES-DE](https://gitlab.com/es-de/emulationstation-de): licenza MIT, compilato dal sorgente ufficiale senza modifiche con `build/es-de/build.sh`.
+- Copertine: archivio [libretro-thumbnails](https://github.com/libretro-thumbnails), scaricate da Pistachio Drop (si può disattivare). Non sono in questo repository.
 - Tema Modern di ES-DE: licenza CC BY-NC-SA, uso non commerciale. Non è in questo repository, che contiene solo i colori di pistachioOS: il tema viene costruito sulla console partendo dall'originale.
 
 ---

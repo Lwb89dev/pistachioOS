@@ -13,6 +13,7 @@ UNIT=/etc/systemd/system/pistachio-ui.service
 DM=/etc/systemd/system/display-manager.service
 LOGIND=/etc/systemd/logind.conf.d/10-pistachio-power-key.conf
 XINPUT=/etc/X11/xorg.conf.d/90-pistachio-input.conf
+AVAHI=/etc/avahi/services/pistachio.service
 
 [ "$(id -u)" = 0 ] || { echo "error: run with sudo" >&2; exit 1; }
 grep -qs 'Nintendo Switch' /proc/device-tree/model || { echo "error: not a Nintendo Switch" >&2; exit 1; }
@@ -43,6 +44,10 @@ install)
     install -D -m 755 "$SRC/session/pistachio-session" /usr/local/bin/pistachio-session
     install -D -m 755 "$SRC/session/pistachio-volume" /usr/local/bin/pistachio-volume
     install -D -m 755 "$SRC/session/pistachio-retroarch" /usr/local/bin/pistachio-retroarch
+    install -D -m 755 "$SRC/session/pistachio-receive" /usr/local/bin/pistachio-receive
+    install -d /etc/avahi/services
+    sed "s/@USER@/$owner/" "$SRC/avahi/pistachio.service" > "$AVAHI"
+    chmod 644 "$AVAHI"
     sed "s/@USER@/$owner/" "$SRC/systemd/pistachio-ui.service" > "$UNIT"
     chmod 644 "$UNIT"
     rm -f /usr/share/xsessions/pistachioos.desktop  # from the first version of this script
@@ -54,7 +59,7 @@ install)
 uninstall)
     systemctl disable pistachio-ui.service || true
     ln -sfn /lib/systemd/system/lightdm.service "$DM"
-    rm -f "$UNIT" "$LOGIND" "$XINPUT" /usr/local/bin/pistachio-session /usr/local/bin/pistachio-volume /usr/local/bin/pistachio-retroarch \
+    rm -f "$UNIT" "$LOGIND" "$XINPUT" "$AVAHI" /usr/local/bin/pistachio-receive /usr/local/bin/pistachio-session /usr/local/bin/pistachio-volume /usr/local/bin/pistachio-retroarch \
         "$SHARE/retroarch.cfg" "$SHARE/system.cfg" "$SHARE/frontend.cfg" "$SHARE/autoconfig/udev/$PAD" "$SHARE/autoconfig/sdl2/$PAD"
     [ ! -d "$SHARE/es-de" ] || rm -r "$SHARE/es-de"
     rmdir --ignore-fail-on-non-empty "$SHARE/autoconfig/udev" "$SHARE/autoconfig/sdl2" "$SHARE/autoconfig" "$SHARE" 2>/dev/null || true

@@ -10,6 +10,7 @@ ESDE=${PISTACHIO_ESDE:-es-de}
 CFG="$DATA/config/retroarch/retroarch.cfg"
 LOG="$DATA/logs/session.log"
 export ESDE_APPDATA_DIR="$DATA/config/es-de"
+REFRESH_FLAG=${PISTACHIO_FLAG:-/run/user/$(id -u)/pistachio-refresh}  # set by pistachio-receive
 
 mkdir -p "$DATA/config/retroarch" "$DATA/logs" || exit 1
 [ -f "$CFG" ] || cp "$SHARE/retroarch.cfg" "$CFG" || exit 1
@@ -44,13 +45,19 @@ xsetroot -solid black 2>/dev/null
 volume=$!
 trap 'kill "$volume" 2>/dev/null' EXIT
 
-# Run a command again when it crashes. Give up after three crashes in a row, end the session on a clean exit.
+# Run a command again when it crashes, or when new games arrived and the list must be read again.
+# Give up after three crashes in a row, end the session on a clean exit.
 keep_running() {
     crashes=0
+    rm -f "$REFRESH_FLAG"
     while [ "$crashes" -lt 3 ]; do
         start=$(date +%s)
         "$@"
         status=$?
+        if [ -e "$REFRESH_FLAG" ]; then
+            rm -f "$REFRESH_FLAG"
+            continue
+        fi
         [ "$status" -eq 0 ] && exit 0
         [ $(($(date +%s) - start)) -gt 60 ] && crashes=0
         crashes=$((crashes + 1))

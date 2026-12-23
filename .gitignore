@@ -14,3 +14,4 @@ progress.md
 
 # Strumenti locali (injector RCM, payload scaricati)
 tools/
+__pycache__/

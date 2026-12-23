@@ -1,0 +1,564 @@
+#!/usr/bin/python3
+"""Pistachio Drop: drag your own cartridge dumps here, and they appear on the pistachioOS console."""
+import json
+import os
+import sys
+import threading
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import console as core  # noqa: E402
+import covers as art  # noqa: E402
+
+try:
+    import gi
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
+except (ImportError, ValueError):
+    sys.exit("Pistachio Drop: servono GTK 4, libadwaita e PyGObject.")
+
+APP_ID = "io.github.lwb89dev.PistachioDrop"
+MESSAGES = {
+    "offline": "Non trovo la Switch. Controlla che sia accesa e collegata al Wi-Fi di casa.",
+    "denied": "La password non è giusta. Riprova.",
+    "outdated": "Su questa Switch pistachioOS va prima aggiornato.",
+    "changed": "Questa non sembra la Switch che avevi collegato. Per sicurezza non ho inviato nulla.",
+    "exists": "C'è già un gioco con questo nome",
+    "no-space": "Non c'è abbastanza spazio sulla Switch",
+    "bad-name": "Il nome del file non va bene per questa console",
+    "damaged": "La copia è arrivata rovinata. Riprova",
+    "interrupted": "Il collegamento si è interrotto. Riprova",
+    "disk": "La Switch non riesce a salvare il file",
+}
+CSS = """
+.drop { border: 2px dashed alpha(#93c572, .7); border-radius: 18px; background: alpha(#93c572, .08); }
+.drop.over { border-style: solid; background: alpha(#93c572, .28); }
+.go { background: #5b8a34; color: white; }
+.go:disabled { opacity: .5; }
+.ok { color: #6f9a4b; }
+"""
+
+
+def size_text(count):
+    return GLib.format_size(count)
+
+
+def background(work, done):
+    """Run work() on a thread, then done(result, error code) in the window."""
+    def run():
+        try:
+            result, error = work(), None
+        except core.ConsoleError as problem:
+            result, error = None, str(problem)
+        except OSError:
+            result, error = None, "file"
+        GLib.idle_add(lambda: done(result, error) and False)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def explain(code):
+    return MESSAGES.get(code, "Non riesco a leggere questo file" if code == "file" else "Qualcosa è andato storto. Riprova")
+
+
+class GameRow(Adw.ActionRow):
+    def __init__(self, path, systems, guess, on_change, on_remove):
+        super().__init__(title=os.path.basename(path), title_lines=1, use_markup=False)
+        self.path, self.systems, self.state, self.replace = path, systems, "waiting", False
+        self.set_tooltip_text(os.path.basename(path))
+        self.names = [core.SYSTEMS[s][0] for s in systems]
+        self.choice = None
+        if len(systems) > 1:
+            self.choice = Gtk.DropDown.new_from_strings(["Quale console?"] + self.names)
+            self.choice.set_valign(Gtk.Align.CENTER)
+            self.choice.set_selected(systems.index(guess) + 1 if guess else 0)
+            self.choice.connect("notify::selected", lambda *_: on_change())
+            self.add_suffix(self.choice)
+        self.bar = Gtk.ProgressBar(valign=Gtk.Align.CENTER, width_request=110, visible=False)
+        self.icon = Gtk.Image(visible=False)
+        self.remove = Gtk.Button(icon_name="window-close-symbolic", valign=Gtk.Align.CENTER, tooltip_text="Togli dall'elenco")
+        self.remove.add_css_class("flat")
+        self.remove.connect("clicked", lambda *_: on_remove(self))
+        for widget in (self.bar, self.icon, self.remove):
+            self.add_suffix(widget)
+        self.show_state("waiting")
+
+    @property
+    def system(self):
+        if not self.choice:
+            return self.systems[0]
+        return self.systems[self.choice.get_selected() - 1] if self.choice.get_selected() else None
+
+    def show_state(self, state, text=None):
+        self.state = state
+        self.bar.set_visible(state == "copying")
+        self.remove.set_visible(state in ("waiting", "failed"))
+        self.icon.set_visible(state in ("done", "failed", "skipped"))
+        if self.choice:
+            self.choice.set_visible(state in ("waiting", "failed"))
+        self.icon.set_from_icon_name({"done": "object-select-symbolic", "failed": "dialog-warning-symbolic"}.get(state, "action-unavailable-symbolic"))
+        (self.icon.add_css_class if state == "done" else self.icon.remove_css_class)("ok")
+        where = core.SYSTEMS[self.system][0] if self.system else "Scegli la console qui a destra"
+        self.set_subtitle(text or where)
+
+
+class Window(Adw.ApplicationWindow):
+    def __init__(self, app, console, covers):
+        super().__init__(application=app, title="Pistachio Drop", default_width=640, default_height=680)
+        self.covers, self.settings = covers, os.path.join(console.folder, "settings.json")
+        self.console, self.rows, self.games, self.busy, self.online = console, [], {}, False, False
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        view = Adw.ToolbarView(content=self.stack)
+        header = Adw.HeaderBar()
+        self.menu_button = Gtk.MenuButton(icon_name="open-menu-symbolic", tooltip_text="Menu", primary=True)
+        menu = Gio.Menu()
+        menu.append("Copertine automatiche", "win.covers")
+        menu.append("Cerca le copertine mancanti", "win.find-covers")
+        menu.append("Collega un'altra Switch", "win.pair")
+        menu.append("Informazioni", "win.about")
+        self.menu_button.set_menu_model(menu)
+        header.pack_end(self.menu_button)
+        view.add_top_bar(header)
+        self.set_content(view)
+        self.auto_covers = Gio.SimpleAction.new_stateful("covers", None, GLib.Variant("b", self.wants_covers()))
+        self.auto_covers.connect("activate", self.toggle_covers)
+        self.add_action(self.auto_covers)
+        for name, action in (("find-covers", lambda *_: self.find_covers()), ("pair", lambda *_: self.show_pairing()), ("about", self.about)):
+            entry = Gio.SimpleAction(name=name)
+            entry.connect("activate", action)
+            self.add_action(entry)
+        self.stack.add_named(self.build_pairing(), "pair")
+        self.stack.add_named(self.build_main(), "main")
+        self.connect("close-request", self.closing)
+        if console.paired:
+            self.show_main()
+        else:
+            self.show_pairing()
+
+    # Covers
+
+    def wants_covers(self):
+        try:
+            with open(self.settings) as f:
+                return json.load(f).get("covers") is not False
+        except (OSError, ValueError, AttributeError):
+            return True
+
+    def toggle_covers(self, action, _parameter):
+        wanted = not action.get_state().get_boolean()
+        action.set_state(GLib.Variant("b", wanted))
+        os.makedirs(os.path.dirname(self.settings), mode=0o700, exist_ok=True)
+        with open(self.settings, "w") as f:
+            json.dump({"covers": wanted}, f)
+
+    def add_covers(self):
+        """On a thread: find a cover for every game on the console that has none. Returns (added, not found, problem)."""
+        added, missing = 0, 0
+        try:
+            status = self.console.status()
+            if status.get("version", 1) < 2:
+                return 0, 0, "La Switch va aggiornata per ricevere le copertine."
+            GLib.idle_add(self.say, "Cerco le copertine…")
+            for system, games in status["games"].items():
+                have = set(status["covers"].get(system, []))
+                for game in games:
+                    name, _, ext = game.rpartition(".")
+                    if name in have or ext.lower() not in core.EXTENSIONS:
+                        continue
+                    picture = self.covers.find(system, name)
+                    if picture:
+                        self.console.put_cover(system, game, picture)
+                        added += 1
+                    else:
+                        missing += 1
+        except art.CoversOffline:
+            return added, missing, "Non riesco a scaricare le copertine. Riprova più tardi dal menu."
+        except core.ConsoleError as error:
+            return added, missing, "Copertine: " + explain(str(error))
+        return added, missing, None
+
+    @staticmethod
+    def covers_text(added, missing, problem):
+        parts = []
+        if added:
+            parts.append("1 copertina aggiunta." if added == 1 else "%d copertine aggiunte." % added)
+        if missing:
+            parts.append("Per 1 gioco non ho trovato la copertina." if missing == 1 else
+                         "Per %d giochi non ho trovato la copertina." % missing)
+        return " ".join(parts + ([problem] if problem else []))
+
+    def find_covers(self):
+        self.busy = True
+        self.say("Cerco le copertine…")
+        self.update()
+
+        def work():
+            found = self.add_covers()
+            if found[0]:
+                self.console.refresh()
+            return found
+
+        def done(found, error):
+            self.busy = False
+            self.say(explain(error) if error else self.covers_text(*found) or "Tutti i giochi hanno già la copertina.")
+            self.check_console()
+        background(work, done)
+
+    # Pairing
+
+    def build_pairing(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, valign=Gtk.Align.CENTER, width_request=400,
+                      margin_top=18, margin_bottom=18, margin_start=18, margin_end=18)
+        title = Gtk.Label(label="Colleghiamo la tua Switch", wrap=True, justify=Gtk.Justification.CENTER)
+        title.add_css_class("title-1")
+        intro = Gtk.Label(label="Accendi la Switch con pistachioOS e tienila sullo stesso Wi-Fi di questo computer.",
+                          wrap=True, justify=Gtk.Justification.CENTER)
+        self.found = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
+        self.spinner = Gtk.Spinner(height_request=32)  # Adw.Spinner is missing on Ubuntu 24.04
+        fields = Adw.PreferencesGroup()
+        self.address = Adw.EntryRow(title="Indirizzo della Switch (es. 192.168.1.50)")
+        self.user = Adw.EntryRow(title="Nome utente della Switch")
+        self.password = Adw.PasswordEntryRow(title="Password della Switch")
+        for row in (self.address, self.user, self.password):
+            row.connect("changed", lambda *_: self.check_pairing())
+            row.connect("entry-activated", lambda *_: self.pair())
+            fields.add(row)
+        note = Gtk.Label(label="È la password che hai scelto installando il sistema. Serve solo questa volta e non viene salvata.",
+                         wrap=True, justify=Gtk.Justification.CENTER)
+        note.add_css_class("dim-label")
+        self.pair_button = Gtk.Button(label="Collega", halign=Gtk.Align.CENTER)
+        self.search_button = Gtk.Button(label="Cerca di nuovo", halign=Gtk.Align.CENTER)
+        self.back_button = Gtk.Button(label="Annulla", halign=Gtk.Align.CENTER)
+        self.pair_button.add_css_class("pill"), self.pair_button.add_css_class("go")
+        self.search_button.add_css_class("flat"), self.back_button.add_css_class("flat")
+        self.pair_button.connect("clicked", lambda *_: self.pair())
+        self.search_button.connect("clicked", lambda *_: self.show_pairing())
+        self.back_button.connect("clicked", lambda *_: self.show_main())
+        for widget in (Gtk.Image(icon_name=APP_ID, pixel_size=96), title, intro, self.spinner, self.found, fields, note, self.pair_button, self.search_button, self.back_button):
+            box.append(widget)
+        return Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=440), hscrollbar_policy=Gtk.PolicyType.NEVER)
+
+    def show_pairing(self):
+        if self.busy:
+            return
+        self.stack.set_visible_child_name("pair")
+        self.back_button.set_visible(self.console.paired)
+        self.pairing_busy(True, "Cerco la tua Switch…")
+        background(core.discover, self.discovered)
+
+    def discovered(self, found, _error):
+        self.pairing_busy(False, "Switch trovata! Scrivi la sua password." if found else
+                          "Non l'ho trovata da solo. Puoi scrivere l'indirizzo a mano, oppure cercare di nuovo.")
+        self.address.set_visible(not found)
+        self.user.set_visible(not (found and found[0][1]))
+        if found:
+            self.address.set_text(found[0][0])
+            self.user.set_text(found[0][1])
+        (self.password if found else self.address).grab_focus()
+
+    def pairing_busy(self, busy, text):
+        self.pairing = busy
+        self.spinner.set_visible(busy)
+        self.spinner.set_spinning(busy)
+        self.found.set_label(text)
+        for row in (self.address, self.user, self.password, self.search_button, self.back_button):
+            row.set_sensitive(not busy)
+        self.check_pairing()
+
+    def check_pairing(self):
+        filled = all(row.get_text().strip() for row in (self.address, self.user, self.password))
+        self.pair_button.set_sensitive(filled and not self.pairing)
+
+    def pair(self):
+        if not self.pair_button.get_sensitive():
+            return
+        address, user, password = self.address.get_text().strip(), self.user.get_text().strip(), self.password.get_text()
+        self.pairing_busy(True, "Mi collego…")
+        fresh = core.Console(self.console.folder)
+
+        def done(_result, error):
+            self.pairing_busy(False, explain(error) if error else "")
+            if error:
+                self.password.grab_focus()
+                return
+            self.password.set_text("")
+            self.console = fresh
+            self.show_main()
+        background(lambda: fresh.pair(address, user, password), done)
+
+    # Games
+
+    def build_main(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=8, margin_bottom=18, margin_start=18, margin_end=18)
+        line = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+        self.light = Gtk.Image()
+        self.where = Gtk.Label(wrap=True)
+        self.retry = Gtk.Button(label="Riprova", visible=False)
+        self.retry.connect("clicked", lambda *_: self.check_console())
+        for widget in (self.light, self.where, self.retry):
+            line.append(widget)
+        self.drop = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, vexpand=True)
+        self.drop.add_css_class("drop")
+        inside = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, valign=Gtk.Align.CENTER, vexpand=True,
+                         margin_top=22, margin_bottom=22, margin_start=18, margin_end=18)
+        self.picture = Gtk.Image(icon_name=APP_ID, pixel_size=96)
+        title = Gtk.Label(label="Trascina qui i tuoi giochi", wrap=True, justify=Gtk.Justification.CENTER)
+        title.add_css_class("title-2")
+        self.hint = Gtk.Label(label="Vanno bene file, cartelle e archivi zip dei dump fatti dalle tue cartucce.",
+                              wrap=True, justify=Gtk.Justification.CENTER)
+        self.hint.add_css_class("dim-label")
+        choose = Gtk.Button(label="Oppure scegli i file…", halign=Gtk.Align.CENTER)
+        choose.add_css_class("pill")
+        choose.connect("clicked", self.choose)
+        for widget in (self.picture, title, self.hint, choose):
+            inside.append(widget)
+        self.drop.append(inside)
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, valign=Gtk.Align.START)
+        self.list.add_css_class("boxed-list")
+        self.scroll = Gtk.ScrolledWindow(child=self.list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER, visible=False)
+        self.go = Gtk.Button(halign=Gtk.Align.CENTER, visible=False)
+        self.go.add_css_class("pill"), self.go.add_css_class("go")
+        self.go.connect("clicked", lambda *_: self.start())
+        self.note = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, visible=False)
+        for widget in (line, self.drop, self.scroll, self.note, self.go):
+            box.append(widget)
+        target = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
+        target.connect("enter", lambda *_: self.drop.add_css_class("over") or Gdk.DragAction.COPY)
+        target.connect("leave", lambda *_: self.drop.remove_css_class("over"))
+        target.connect("drop", self.dropped)
+        box.add_controller(target)
+        return box
+
+    def say(self, text):
+        self.note.set_label(text)
+        self.note.set_visible(bool(text))
+
+    def show_main(self):
+        self.stack.set_visible_child_name("main")
+        self.check_console()
+
+    def set_light(self, online, text):
+        self.online = online
+        self.light.set_from_icon_name("object-select-symbolic" if online else "network-wireless-offline-symbolic")
+        (self.light.add_css_class if online else self.light.remove_css_class)("ok")
+        self.where.set_label(text)
+
+    def check_console(self):
+        self.retry.set_visible(False)
+        self.set_light(False, "Cerco la Switch…")
+        self.update()
+
+        def ask():
+            try:
+                return self.console.status()
+            except core.ConsoleError as error:
+                if str(error) == "offline" and not self.console.command and self.console.find_again():
+                    return self.console.status()
+                raise
+
+        def done(status, error):
+            if error:
+                self.set_light(False, "La Switch non riconosce più questo computer. Collegala di nuovo dal menu." if error == "denied" else explain(error))
+                self.retry.set_visible(True)
+            else:
+                self.games = status["games"]
+                self.set_light(True, "Switch collegata · %s liberi" % size_text(status["free"]))
+            self.update()
+        background(ask, done)
+
+    def dropped(self, _target, value, _x, _y):
+        self.drop.remove_css_class("over")
+        self.add([f.get_path() for f in value.get_files() if f.get_path()])
+        return True
+
+    def choose(self, _button):
+        dialog = Gtk.FileDialog(title="Scegli i tuoi giochi")
+
+        def chosen(_dialog, result):
+            try:
+                files = dialog.open_multiple_finish(result)
+            except GLib.Error:
+                return  # cancelled
+            self.add([f.get_path() for f in files if f.get_path()])
+        dialog.open_multiple(self, None, chosen)
+
+    def add(self, paths):
+        if self.busy:
+            self.say("Aspetta la fine della copia, poi aggiungi gli altri.")
+            return
+
+        def look():
+            return [(p, *core.recognise(p)) for p in core.collect(paths)]
+
+        def done(found, error):
+            if error:
+                self.say(explain(error))
+                return
+            for row in [r for r in self.rows if r.state in ("done", "skipped")]:
+                self.forget(row)
+            self.say("")
+            known, unknown = {r.path for r in self.rows}, 0
+            for path, systems, guess in found:
+                if not systems:
+                    unknown += 1
+                elif path not in known:
+                    row = GameRow(path, systems, guess, self.update, lambda r: (self.forget(r), self.update()))
+                    self.rows.append(row)
+                    self.list.append(row)
+            if unknown:
+                self.say("Un file non è un gioco che conosco: l'ho lasciato fuori." if unknown == 1 else
+                         "%d file non sono giochi che conosco: li ho lasciati fuori." % unknown)
+            self.update()
+        background(look, done)
+
+    def forget(self, row):
+        self.rows.remove(row)
+        self.list.remove(row)
+
+    def update(self):
+        ready = [r for r in self.rows if r.state in ("waiting", "failed")]
+        for row in ready:
+            if row.state == "waiting":
+                row.show_state("waiting")
+        self.scroll.set_visible(bool(self.rows))
+        self.picture.set_visible(not self.rows)
+        self.hint.set_visible(not self.rows)
+        self.drop.set_vexpand(not self.rows)
+        self.go.set_visible(bool(ready) or self.busy)
+        self.go.set_sensitive(self.online and not self.busy and all(r.system for r in ready))
+        self.go.set_label("Un momento…" if self.busy else "Copia sulla Switch" if len(ready) == 1 else "Copia %d giochi sulla Switch" % len(ready))
+        self.lookup_action("pair").set_enabled(not self.busy)
+        self.lookup_action("find-covers").set_enabled(self.online and not self.busy)
+
+    def start(self):
+        rows = [r for r in self.rows if r.state in ("waiting", "failed")]
+        here = [r for r in rows if os.path.basename(r.path) in self.games.get(r.system, [])]
+        for row in rows:
+            row.replace = False
+        if not here:
+            self.copy(rows)
+            return
+        dialog = Adw.AlertDialog(
+            heading="Questo gioco c'è già" if len(here) == 1 else "%d giochi ci sono già" % len(here),
+            body="Vuoi tenere quello che è sulla Switch o sostituirlo con questo?\nI salvataggi non vengono toccati.\n\n" +
+                 "\n".join(os.path.basename(r.path) for r in here[:6]) + ("\n…" if len(here) > 6 else ""))
+        dialog.add_response("cancel", "Annulla")
+        dialog.add_response("keep", "Tieni")
+        dialog.add_response("replace", "Sostituisci")
+        dialog.set_response_appearance("replace", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response("keep")
+        dialog.set_close_response("cancel")
+
+        def answered(_dialog, answer):
+            if answer == "cancel":
+                return
+            for row in here:
+                row.replace = answer == "replace"
+                if answer == "keep":
+                    row.show_state("skipped", "C'era già: l'ho lasciato com'era")
+            self.copy([r for r in rows if r.state != "skipped"])
+        dialog.connect("response", answered)
+        dialog.present(self)
+
+    def copy(self, rows):
+        if not rows:
+            self.update()
+            return
+        self.busy = True
+        self.say("")
+        for row in rows:
+            row.show_state("queued", "In attesa…")
+        self.update()
+        automatic = self.auto_covers.get_state().get_boolean()
+        jobs = [(row, row.path, row.system, row.replace) for row in rows]
+
+        def work():
+            copied, stopped = 0, None
+            for row, path, system, replace in jobs:
+                if stopped:
+                    GLib.idle_add(row.show_state, "failed", explain(stopped))
+                    continue
+                GLib.idle_add(row.show_state, "copying", "Copio…")
+                last = [0.0]
+
+                def progress(fraction, row=row, last=last):
+                    if fraction - last[0] > .01 or fraction == 1:
+                        last[0] = fraction
+                        GLib.idle_add(row.bar.set_fraction, fraction)
+                try:
+                    self.console.put(path, system, replace, progress)
+                    copied += 1
+                    GLib.idle_add(row.show_state, "done", "Sulla Switch, in %s" % core.SYSTEMS[system][0])
+                except core.ConsoleError as error:
+                    if str(error) in ("offline", "denied", "changed"):
+                        stopped = str(error)
+                    GLib.idle_add(row.show_state, "failed", explain(str(error)))
+                except OSError:
+                    GLib.idle_add(row.show_state, "failed", explain("file"))
+            if not copied or stopped:
+                return copied, None, ""
+            covers = self.covers_text(*self.add_covers()) if automatic else ""
+            try:
+                return copied, self.console.refresh(), covers
+            except core.ConsoleError:
+                return copied, None, covers  # the games are there all the same
+
+        def done(result, error):
+            self.busy = False
+            copied, refreshed, covers = result or (0, None, "")
+            if copied:
+                text = "Fatto! 1 gioco copiato." if copied == 1 else "Fatto! %d giochi copiati." % copied
+                where = {"reloaded": "Lo trovi già nell'elenco." if copied == 1 else "Li trovi già nell'elenco.",
+                         "after-game": "Comparirà quando chiudi il gioco in corso." if copied == 1 else
+                                       "Compariranno quando chiudi il gioco in corso."}.get(refreshed, "")
+                self.say(" ".join(part for part in (text, where, covers) if part))
+            elif error:
+                self.say(explain(error))
+            self.check_console()
+        background(work, done)
+
+    def closing(self, *_):
+        if not self.busy:
+            return False
+        dialog = Adw.AlertDialog(heading="Non ho ancora finito", body="Se chiudi adesso, quello che sto copiando non verrà aggiunto.")
+        dialog.add_response("stay", "Continua")
+        dialog.add_response("quit", "Chiudi lo stesso")
+        dialog.set_response_appearance("quit", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response("stay")
+        dialog.set_close_response("stay")
+        dialog.connect("response", lambda _d, answer: answer == "quit" and self.destroy())
+        dialog.present(self)
+        return True
+
+    def about(self, *_):
+        Adw.AboutDialog(application_name="Pistachio Drop", application_icon=APP_ID, developer_name="pistachioOS",
+                        license_type=Gtk.License.MIT_X11, website="https://github.com/Lwb89dev/pistachioOS",
+                        comments="Copia sulla tua console i dump fatti dalle tue cartucce.\nCopertine: archivio libretro-thumbnails.").present(self)
+
+
+class App(Adw.Application):
+    def __init__(self, console=None, covers=None):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
+        self.console, self.covers = console, covers
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        style = Gtk.CssProvider()
+        style.load_from_string(CSS)
+        display = Gdk.Display.get_default()
+        Gtk.StyleContext.add_provider_for_display(display, style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        Gtk.IconTheme.get_for_display(display).add_search_path(os.path.join(os.path.dirname(os.path.realpath(__file__)), "icons"))
+
+    def do_activate(self):
+        window = self.get_active_window()
+        if not window:
+            console = self.console or core.Console()
+            window = Window(self, console, self.covers or art.Covers(console.folder))
+        window.present()
+
+    def do_open(self, files, _count, _hint):
+        self.do_activate()
+        self.get_active_window().add([f.get_path() for f in files if f.get_path()])
+
+
+if __name__ == "__main__":
+    sys.exit(App().run(sys.argv))
