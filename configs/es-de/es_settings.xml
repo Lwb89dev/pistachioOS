@@ -1,7 +1,8 @@
 <?xml version="1.0"?>
 <string name="ROMDirectory" value="/userdata/roms" />
 <string name="Theme" value="pistachio-es-de" />
-<string name="ThemeColorScheme" value="dark" />
+<string name="ThemeColorScheme" value="pistachio-dark" />
+<string name="SplashScreenProgressBarColor" value="a6dc74" />
 <string name="ApplicationLanguage" value="it_IT" />
 <bool name="DisplayClock" value="true" />
 <bool name="InputSwapButtons" value="true" />

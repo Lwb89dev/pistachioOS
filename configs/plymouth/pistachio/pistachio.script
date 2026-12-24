@@ -1,0 +1,7 @@
+// The Switch panel is 720x1280 and Plymouth does not rotate it, so splash.png is already turned 90 degrees
+// counterclockwise, like the Hekate logo. Made from assets/branding/pistachio-splash.png.
+Window.SetBackgroundTopColor(0.10, 0.14, 0.10);
+Window.SetBackgroundBottomColor(0.10, 0.14, 0.10);
+splash = Sprite(Image("splash.png"));
+splash.SetX(Window.GetX() + (Window.GetWidth() - 720) / 2);
+splash.SetY(Window.GetY() + (Window.GetHeight() - 1280) / 2);

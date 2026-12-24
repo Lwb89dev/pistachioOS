@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="46%" r="60%">
+      <stop offset="0%" stop-color="#f7fbee"/>
+      <stop offset="100%" stop-color="#e4efd2"/>
+    </radialGradient>
+    <linearGradient id="shellLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f4dfb3"/>
+      <stop offset="55%" stop-color="#dfbf86"/>
+      <stop offset="100%" stop-color="#c39c62"/>
+    </linearGradient>
+    <linearGradient id="shellRight" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f5e3bc"/>
+      <stop offset="60%" stop-color="#dbb97e"/>
+      <stop offset="100%" stop-color="#bd945a"/>
+    </linearGradient>
+    <linearGradient id="kernelGrad" x1="25%" y1="10%" x2="75%" y2="95%">
+      <stop offset="0%" stop-color="#b9e97c"/>
+      <stop offset="55%" stop-color="#8ec957"/>
+      <stop offset="100%" stop-color="#699f3b"/>
+    </linearGradient>
+    <linearGradient id="screenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3c523c"/>
+      <stop offset="100%" stop-color="#273828"/>
+    </linearGradient>
+    <linearGradient id="btnCoral" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ff8ea4"/>
+      <stop offset="100%" stop-color="#eb5d7b"/>
+    </linearGradient>
+    <linearGradient id="btnGold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffe066"/>
+      <stop offset="100%" stop-color="#f2aa24"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded squircle badge -->
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#bgGlow)" stroke="#cfe2b4" stroke-width="4"/>
+
+  <!-- Soft ground shadow -->
+  <ellipse cx="128" cy="218" rx="64" ry="12" fill="#8fa875" opacity="0.25"/>
+
+  <!-- Pistachio mascot slightly tilted playfully -->
+  <g transform="rotate(8 128 128)">
+    <!-- Back shadow inside shell -->
+    <ellipse cx="128" cy="130" rx="62" ry="82" fill="#7a5b32"/>
+
+    <!-- Left cracked shell half -->
+    <path d="M120 42 C72 48 46 92 52 142 C57 184 88 214 124 214 C98 198 84 166 84 128 C84 90 98 58 120 42 Z"
+          fill="url(#shellLeft)" stroke="#9e7642" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M108 56 C78 72 64 106 68 144 C71 170 84 192 104 202"
+          fill="none" stroke="#fbf0d5" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+
+    <!-- Right cracked shell half -->
+    <path d="M136 42 C184 48 210 92 204 142 C199 184 168 214 132 214 C158 198 172 166 172 128 C172 90 158 58 136 42 Z"
+          fill="url(#shellRight)" stroke="#9e7642" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M148 56 C178 72 192 106 188 144 C185 170 172 192 152 202"
+          fill="none" stroke="#a67c44" stroke-width="3.5" stroke-linecap="round" opacity="0.35"/>
+
+    <!-- Pistachio kernel (handheld body) -->
+    <path d="M128 46 C154 50 174 84 174 130 C174 176 154 206 128 206 C102 206 82 176 82 130 C82 84 102 50 128 46 Z"
+          fill="url(#kernelGrad)" stroke="#507f2b" stroke-width="4.5"/>
+
+    <!-- Glossy kernel top highlight -->
+    <path d="M104 72 C112 58 124 54 136 58"
+          fill="none" stroke="#e4f9bd" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+
+    <!-- Retro handheld screen bezel -->
+    <rect x="97" y="80" width="62" height="46" rx="12" fill="#548232" stroke="#456d27" stroke-width="3"/>
+    <rect x="102" y="85" width="52" height="36" rx="8" fill="url(#screenGrad)"/>
+    <!-- Subtle screen glass shine -->
+    <path d="M107 90 L132 90 L118 103 L107 103 Z" fill="#ffffff" opacity="0.1"/>
+
+    <!-- Cute smiling pixel face on screen -->
+    <rect x="114" y="96" width="7" height="7" rx="1.2" fill="#c9f696"/>
+    <rect x="135" y="96" width="7" height="7" rx="1.2" fill="#c9f696"/>
+    <rect x="120" y="106" width="4" height="4" rx="0.8" fill="#c9f696"/>
+    <rect x="124" y="109" width="8" height="4" rx="0.8" fill="#c9f696"/>
+    <rect x="132" y="106" width="4" height="4" rx="0.8" fill="#c9f696"/>
+
+    <!-- Chunky ivory D-pad -->
+    <g>
+      <rect x="103" y="138" width="11" height="27" rx="3.5" fill="#f7f1df" stroke="#9e8e6e" stroke-width="2.2"/>
+      <rect x="95" y="146" width="27" height="11" rx="3.5" fill="#f7f1df" stroke="#9e8e6e" stroke-width="2.2"/>
+      <rect x="104.5" y="147.5" width="8" height="8" rx="2" fill="#f7f1df"/>
+      <circle cx="108.5" cy="151.5" r="2.3" fill="#dcd1b6"/>
+    </g>
+
+    <!-- Sunny gold B button & Coral-berry A button -->
+    <circle cx="137" cy="159" r="9.5" fill="url(#btnGold)" stroke="#b37812" stroke-width="2.2"/>
+    <circle cx="134.5" cy="156" r="2.5" fill="#fff6c7" opacity="0.85"/>
+
+    <circle cx="155" cy="147" r="9.5" fill="url(#btnCoral)" stroke="#b33d57" stroke-width="2.2"/>
+    <circle cx="152.5" cy="144" r="2.5" fill="#ffd2dc" opacity="0.85"/>
+
+    <!-- Cute start/select pills -->
+    <rect x="115" y="179" width="11" height="4.5" rx="2.25" fill="#467027"/>
+    <rect x="131" y="179" width="11" height="4.5" rx="2.25" fill="#467027"/>
+
+    <!-- Playful sparkles -->
+    <path d="M111 66 L113.5 72 L119.5 74.5 L113.5 77 L111 83 L108.5 77 L102.5 74.5 L108.5 72 Z" fill="#ffffff" opacity="0.92"/>
+    <path d="M150 171 L151.8 175.5 L156.2 177.2 L151.8 179 L150 183.5 L148.2 179 L143.8 177.2 L148.2 175.5 Z" fill="#f7ffdf" opacity="0.9"/>
+  </g>
+</svg>

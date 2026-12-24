@@ -1,0 +1,56 @@
+<!-- pistachioOS ES-DE color scheme declarations (injected into capabilities.xml by make-theme.sh) -->
+<colorSchemes>
+    <colorScheme name="pistachio-dark">
+        <label language="en_US">Pistachio (Dark)</label>
+        <label language="it_IT">Pistacchio (Scuro)</label>
+    </colorScheme>
+    <colorScheme name="pistachio-light">
+        <label language="en_US">Pistachio (Light)</label>
+        <label language="it_IT">Pistacchio (Chiaro)</label>
+    </colorScheme>
+
+    <colorScheme name="berry-swirl-dark">
+        <label language="en_US">Berry Swirl (Dark)</label>
+        <label language="it_IT">Pistacchio e Lampone (Scuro)</label>
+    </colorScheme>
+    <colorScheme name="berry-swirl-light">
+        <label language="en_US">Berry Swirl (Light)</label>
+        <label language="it_IT">Pistacchio e Lampone (Chiaro)</label>
+    </colorScheme>
+
+    <colorScheme name="retro-pocket-dark">
+        <label language="en_US">Retro Pocket (Dark)</label>
+        <label language="it_IT">Pocket Retrò (Scuro)</label>
+    </colorScheme>
+    <colorScheme name="retro-pocket-light">
+        <label language="en_US">Retro Pocket (Light)</label>
+        <label language="it_IT">Pocket Retrò (Chiaro)</label>
+    </colorScheme>
+
+    <colorScheme name="sunny-citrus-dark">
+        <label language="en_US">Sunny Citrus (Dark)</label>
+        <label language="it_IT">Agrumi e Pistacchio (Scuro)</label>
+    </colorScheme>
+    <colorScheme name="sunny-citrus-light">
+        <label language="en_US">Sunny Citrus (Light)</label>
+        <label language="it_IT">Agrumi e Pistacchio (Chiaro)</label>
+    </colorScheme>
+
+    <colorScheme name="arcade-mint-dark">
+        <label language="en_US">Arcade Mint (Dark)</label>
+        <label language="it_IT">Menta Arcade (Scuro)</label>
+    </colorScheme>
+    <colorScheme name="arcade-mint-light">
+        <label language="en_US">Arcade Mint (Light)</label>
+        <label language="it_IT">Menta Arcade (Chiaro)</label>
+    </colorScheme>
+
+    <colorScheme name="hd2d-pixel-dark">
+        <label language="en_US">HD-2D Pixel (Dark)</label>
+        <label language="it_IT">HD-2D Pixel (Scuro)</label>
+    </colorScheme>
+    <colorScheme name="hd2d-pixel-light">
+        <label language="en_US">HD-2D Pixel (Light)</label>
+        <label language="it_IT">HD-2D Pixel (Chiaro)</label>
+    </colorScheme>
+</colorSchemes>

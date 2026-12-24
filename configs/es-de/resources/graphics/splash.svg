@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="emblemHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#a6dc74" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#8ec957" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#8ec957" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shellTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f7e5be"/>
+      <stop offset="60%" stop-color="#dfbf86"/>
+      <stop offset="100%" stop-color="#bd945a"/>
+    </linearGradient>
+    <linearGradient id="shellBot" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#edd29f"/>
+      <stop offset="65%" stop-color="#cfa86b"/>
+      <stop offset="100%" stop-color="#a87e45"/>
+    </linearGradient>
+    <linearGradient id="kernelBody" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#c3ef88"/>
+      <stop offset="55%" stop-color="#8ec957"/>
+      <stop offset="100%" stop-color="#649937"/>
+    </linearGradient>
+    <linearGradient id="screenBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3c543c"/>
+      <stop offset="100%" stop-color="#243525"/>
+    </linearGradient>
+    <linearGradient id="btnPink" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ff92a8"/>
+      <stop offset="100%" stop-color="#eb5d7b"/>
+    </linearGradient>
+    <linearGradient id="btnYellow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffe270"/>
+      <stop offset="100%" stop-color="#f2aa24"/>
+    </linearGradient>
+    <linearGradient id="osPill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#baf07e"/>
+      <stop offset="100%" stop-color="#87c44f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft cozy halo behind mascot (transparent canvas for ES-DE splash) -->
+  <circle cx="640" cy="262" r="230" fill="url(#emblemHalo)"/>
+
+  <!-- Playful floating arcade sparkles & pixel hearts around emblem -->
+  <g fill="#a6dc74" opacity="0.65">
+    <path d="M412 178 L417 191 L430 196 L417 201 L412 214 L407 201 L394 196 L407 191 Z"/>
+    <path d="M876 238 L880 248 L890 252 L880 256 L876 266 L872 256 L862 252 L872 248 Z"/>
+  </g>
+  <g fill="#ffe066" opacity="0.72">
+    <path d="M844 134 L849 146 L861 151 L849 156 L844 168 L839 156 L827 151 L839 146 Z"/>
+    <circle cx="448" cy="322" r="6"/>
+  </g>
+  <g fill="#ff8ea4" opacity="0.72">
+    <!-- Classic 5x5 pixel heart left -->
+    <rect x="430" y="256" width="8" height="8" rx="1"/>
+    <rect x="446" y="256" width="8" height="8" rx="1"/>
+    <rect x="422" y="264" width="40" height="8" rx="1"/>
+    <rect x="422" y="272" width="40" height="8" rx="1"/>
+    <rect x="430" y="280" width="24" height="8" rx="1"/>
+    <rect x="438" y="288" width="8" height="8" rx="1"/>
+    <!-- Cute tiny dot right -->
+    <circle cx="842" cy="316" r="5.5"/>
+  </g>
+
+  <!-- Hero Mascot: Cracked Pistachio Handheld (centered at 640, 260) -->
+  <g transform="translate(490 104) scale(1.18)">
+    <g transform="rotate(8 128 128)">
+      <!-- Dark inner shell cavity -->
+      <ellipse cx="128" cy="130" rx="64" ry="84" fill="#6b4e29"/>
+
+      <!-- Left shell half -->
+      <path d="M120 40 C70 46 44 92 50 144 C55 186 88 216 125 216 C98 199 84 166 84 128 C84 90 98 56 120 40 Z"
+            fill="url(#shellTop)" stroke="#9e7642" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M108 56 C78 72 64 106 68 144 C71 170 84 192 104 202"
+            fill="none" stroke="#fff3d9" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+
+      <!-- Right shell half -->
+      <path d="M136 40 C186 46 212 92 206 144 C201 186 168 216 131 216 C158 199 172 166 172 128 C172 90 158 56 136 40 Z"
+            fill="url(#shellBot)" stroke="#9e7642" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M148 56 C178 72 192 106 188 144 C185 170 172 192 152 202"
+            fill="none" stroke="#966c36" stroke-width="3.5" stroke-linecap="round" opacity="0.35"/>
+
+      <!-- Vibrant green pistachio handheld kernel -->
+      <path d="M128 44 C155 48 175 84 175 130 C175 176 155 208 128 208 C101 208 81 176 81 130 C81 84 101 48 128 44 Z"
+            fill="url(#kernelBody)" stroke="#4d7d28" stroke-width="4.5"/>
+      <path d="M104 70 C112 56 124 52 137 56"
+            fill="none" stroke="#e9fcc7" stroke-width="5" stroke-linecap="round" opacity="0.82"/>
+
+      <!-- Smiling pixel screen -->
+      <rect x="96" y="79" width="64" height="47" rx="12" fill="#51802f" stroke="#426a24" stroke-width="3"/>
+      <rect x="101" y="84" width="54" height="37" rx="8" fill="url(#screenBg)"/>
+      <path d="M106 89 L132 89 L117 103 L106 103 Z" fill="#ffffff" opacity="0.1"/>
+      <rect x="114" y="95" width="7" height="7" rx="1.2" fill="#d0fa9e"/>
+      <rect x="135" y="95" width="7" height="7" rx="1.2" fill="#d0fa9e"/>
+      <rect x="120" y="106" width="4" height="4" rx="0.8" fill="#d0fa9e"/>
+      <rect x="124" y="109" width="8" height="4" rx="0.8" fill="#d0fa9e"/>
+      <rect x="132" y="106" width="4" height="4" rx="0.8" fill="#d0fa9e"/>
+
+      <!-- Ivory D-pad -->
+      <rect x="103" y="138" width="11" height="27" rx="3.5" fill="#f7f1df" stroke="#9e8e6e" stroke-width="2.2"/>
+      <rect x="95" y="146" width="27" height="11" rx="3.5" fill="#f7f1df" stroke="#9e8e6e" stroke-width="2.2"/>
+      <rect x="104.5" y="147.5" width="8" height="8" rx="2" fill="#f7f1df"/>
+      <circle cx="108.5" cy="151.5" r="2.3" fill="#dcd1b6"/>
+
+      <!-- Candy A/B buttons -->
+      <circle cx="137" cy="159" r="9.5" fill="url(#btnYellow)" stroke="#b37812" stroke-width="2.2"/>
+      <circle cx="134.5" cy="156" r="2.5" fill="#fff7cc" opacity="0.88"/>
+      <circle cx="155" cy="147" r="9.5" fill="url(#btnPink)" stroke="#b33d57" stroke-width="2.2"/>
+      <circle cx="152.5" cy="144" r="2.5" fill="#ffd6df" opacity="0.88"/>
+
+      <!-- Start / Select -->
+      <rect x="115" y="180" width="11" height="4.5" rx="2.25" fill="#436d25"/>
+      <rect x="131" y="180" width="11" height="4.5" rx="2.25" fill="#436d25"/>
+
+      <!-- Tiny sparkles on kernel -->
+      <path d="M110 64 L112.5 70 L118.5 72.5 L112.5 75 L110 81 L107.5 75 L101.5 72.5 L107.5 70 Z" fill="#ffffff" opacity="0.92"/>
+    </g>
+  </g>
+
+  <!-- Pure vector chunky rounded wordmark: pistachioOS (zero font dependencies for LunaSVG) -->
+  <!-- Baseline y=576, cap/ascender top y=482, x-height top y=514, descender bottom y=604 -->
+  <g fill="none" stroke="#f6f3e6" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <!-- p -->
+    <line x1="250" y1="514" x2="250" y2="604"/>
+    <circle cx="276" cy="546" r="26"/>
+    <!-- i -->
+    <line x1="336" y1="520" x2="336" y2="572"/>
+    <!-- s -->
+    <path d="M408 524 C402 516 392 514 382 514 C368 514 360 521 360 529 C360 538 370 541 384 544 C398 547 410 551 410 561 C410 571 399 576 385 576 C373 576 364 572 358 566"/>
+    <!-- t -->
+    <line x1="450" y1="490" x2="450" y2="562"/>
+    <path d="M450 562 C450 571 456 575 466 575"/>
+    <line x1="432" y1="520" x2="468" y2="520"/>
+    <!-- a -->
+    <circle cx="516" cy="546" r="26"/>
+    <line x1="542" y1="520" x2="542" y2="572"/>
+    <!-- c -->
+    <path d="M614 526 C608 521 601 518 594 518 C578 518 568 530 568 546 C568 562 578 574 594 574 C601 574 608 571 614 566"/>
+    <!-- h -->
+    <line x1="646" y1="486" x2="646" y2="572"/>
+    <path d="M646 538 C646 524 657 516 671 516 C686 516 694 525 694 540 L694 572"/>
+    <!-- i -->
+    <line x1="728" y1="520" x2="728" y2="572"/>
+    <!-- o -->
+    <circle cx="778" cy="546" r="26"/>
+  </g>
+  <!-- Playful pistachio dots on the two i's -->
+  <circle cx="336" cy="492" r="10" fill="#a6dc74"/>
+  <circle cx="728" cy="492" r="10" fill="#a6dc74"/>
+
+  <!-- OS badge in bright pistachio green -->
+  <rect x="832" y="484" width="204" height="108" rx="36" fill="url(#osPill)"/>
+  <g fill="none" stroke="#1b2618" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+    <!-- O -->
+    <rect x="866" y="510" width="48" height="56" rx="24"/>
+    <!-- S -->
+    <path d="M994 519 C989 512 979 510 968 510 C954 510 944 517 944 526 C944 535 954 538 970 541 C986 544 997 548 997 558 C997 568 986 574 970 574 C958 574 949 570 942 563"/>
+  </g>
+
+  <!-- Playful colorful game-button accent dots below logo -->
+  <circle cx="596" cy="642" r="6" fill="#a6dc74"/>
+  <circle cx="624" cy="642" r="6" fill="#f6f3e6"/>
+  <circle cx="652" cy="642" r="6" fill="#ffe066"/>
+  <circle cx="680" cy="642" r="6" fill="#ff8ea4"/>
+</svg>

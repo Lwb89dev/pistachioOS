@@ -1,29 +1,242 @@
-<!-- pistachioOS colours for the Modern theme -->
+<!-- pistachioOS playful gaming color schemes for ES-DE (12 themes: 6 Light/Dark pairs, including HD-2D Pixel Art) -->
 <theme>
-    <colorScheme name="dark">
+    <!-- 1. Pistachio Classic (Dark / Light) — Signature Sicilian pistachio & toasted shell cream -->
+    <colorScheme name="pistachio-dark">
         <variables>
             <colorSchemeName>dark</colorSchemeName>
-            <backgroundColor>20261d</backgroundColor>
-            <backgroundColor2>1a1f18</backgroundColor2>
-            <mainColor>a9d67f</mainColor>
-            <highlightColor>d4f0b5</highlightColor>
-            <secondaryColor>f3f1e4</secondaryColor>
-            <tertiaryColor>8b9582</tertiaryColor>
-            <systemColor>6f9a4b</systemColor>
-            <placeholderColor>3a4434</placeholderColor>
+            <backgroundColor>1e271c</backgroundColor>
+            <backgroundColor2>171f16</backgroundColor2>
+            <mainColor>a6dc74</mainColor>
+            <highlightColor>e8f5a2</highlightColor>
+            <secondaryColor>f6f3e6</secondaryColor>
+            <tertiaryColor>99ab90</tertiaryColor>
+            <systemColor>7cb855</systemColor>
+            <placeholderColor>2e3b2b</placeholderColor>
+            <bgAsset>./assets/box.png</bgAsset>
+            <bgTint>1e271c</bgTint>
+            <arrowBlockAsset>./assets/arrow_block.svg</arrowBlockAsset>
+            <selectionBoxAsset>./assets/selection_box.png</selectionBoxAsset>
+            <starFilledAsset>./assets/star-filled.svg</starFilledAsset>
+            <starUnfilledAsset>./assets/dark/star-unfilled.svg</starUnfilledAsset>
         </variables>
     </colorScheme>
-    <colorScheme name="light">
+    <colorScheme name="pistachio-light">
         <variables>
             <colorSchemeName>light</colorSchemeName>
-            <backgroundColor>eef3e2</backgroundColor>
-            <backgroundColor2>f7f9ef</backgroundColor2>
-            <mainColor>4f7a2c</mainColor>
-            <highlightColor>93c572</highlightColor>
-            <secondaryColor>2b2a20</secondaryColor>
-            <tertiaryColor>5f6656</tertiaryColor>
-            <systemColor>6f9a4b</systemColor>
+            <backgroundColor>eff5e4</backgroundColor>
+            <backgroundColor2>e3edd2</backgroundColor2>
+            <mainColor>387524</mainColor>
+            <highlightColor>459626</highlightColor>
+            <secondaryColor>24301f</secondaryColor>
+            <tertiaryColor>53644c</tertiaryColor>
+            <systemColor>5a9c3a</systemColor>
+            <placeholderColor>fbfdf6</placeholderColor>
+            <bgAsset>./assets/box.png</bgAsset>
+            <bgTint>eff5e4</bgTint>
+            <arrowBlockAsset>./assets/arrow_block.svg</arrowBlockAsset>
+            <selectionBoxAsset>./assets/selection_box.png</selectionBoxAsset>
+            <starFilledAsset>./assets/star-filled.svg</starFilledAsset>
+            <starUnfilledAsset>./assets/light/star-unfilled.svg</starUnfilledAsset>
+        </variables>
+    </colorScheme>
+
+    <!-- 2. Berry Swirl (Dark / Light) — Pistachio & raspberry gelato (Kirby / Famicom pop) -->
+    <colorScheme name="berry-swirl-dark">
+        <variables>
+            <colorSchemeName>dark</colorSchemeName>
+            <backgroundColor>271d26</backgroundColor>
+            <backgroundColor2>1f161e</backgroundColor2>
+            <mainColor>a8e070</mainColor>
+            <highlightColor>ff7ba9</highlightColor>
+            <secondaryColor>fcf2f6</secondaryColor>
+            <tertiaryColor>ba96ab</tertiaryColor>
+            <systemColor>f06292</systemColor>
+            <placeholderColor>392938</placeholderColor>
+            <bgAsset>./assets/box.png</bgAsset>
+            <bgTint>271d26</bgTint>
+            <arrowBlockAsset>./assets/arrow_block.svg</arrowBlockAsset>
+            <selectionBoxAsset>./assets/selection_box.png</selectionBoxAsset>
+            <starFilledAsset>./assets/star-filled.svg</starFilledAsset>
+            <starUnfilledAsset>./assets/dark/star-unfilled.svg</starUnfilledAsset>
+        </variables>
+    </colorScheme>
+    <colorScheme name="berry-swirl-light">
+        <variables>
+            <colorSchemeName>light</colorSchemeName>
+            <backgroundColor>fdf2f5</backgroundColor>
+            <backgroundColor2>f5e3ea</backgroundColor2>
+            <mainColor>be3060</mainColor>
+            <highlightColor>449624</highlightColor>
+            <secondaryColor>33202b</secondaryColor>
+            <tertiaryColor>6e4e60</tertiaryColor>
+            <systemColor>6fb346</systemColor>
             <placeholderColor>ffffff</placeholderColor>
+            <bgAsset>./assets/box.png</bgAsset>
+            <bgTint>fdf2f5</bgTint>
+            <arrowBlockAsset>./assets/arrow_block.svg</arrowBlockAsset>
+            <selectionBoxAsset>./assets/selection_box.png</selectionBoxAsset>
+            <starFilledAsset>./assets/star-filled.svg</starFilledAsset>
+            <starUnfilledAsset>./assets/light/star-unfilled.svg</starUnfilledAsset>
+        </variables>
+    </colorScheme>
+
+    <!-- 3. Retro Pocket (Dark / Light) — Classic Game Boy olive-pistachio & magenta buttons -->
+    <colorScheme name="retro-pocket-dark">
+        <variables>
+            <colorSchemeName>dark</colorSchemeName>
+            <backgroundColor>252820</backgroundColor>
+            <backgroundColor2>1c1f18</backgroundColor2>
+            <mainColor>a4c61a</mainColor>
+            <highlightColor>eb60a3</highlightColor>
+            <secondaryColor>eef2dc</secondaryColor>
+            <tertiaryColor>a0a88c</tertiaryColor>
+            <systemColor>8bac0f</systemColor>
+            <placeholderColor>34392d</placeholderColor>
+            <bgAsset>./assets/box.png</bgAsset>
+            <bgTint>252820</bgTint>
+            <arrowBlockAsset>./assets/arrow_block.svg</arrowBlockAsset>
+            <selectionBoxAsset>./assets/selection_box.png</selectionBoxAsset>
+            <starFilledAsset>./assets/star-filled.svg</starFilledAsset>
+            <starUnfilledAsset>./assets/dark/star-unfilled.svg</starUnfilledAsset>
+        </variables>
+    </colorScheme>
+    <colorScheme name="retro-pocket-light">
+        <variables>
+            <colorSchemeName>light</colorSchemeName>
+            <backgroundColor>e5e9d3</backgroundColor>
+            <backgroundColor2>d7ddc1</backgroundColor2>
+            <mainColor>2d5e2d</mainColor>
+            <highlightColor>c42b6e</highlightColor>
+            <secondaryColor>1e2b1d</secondaryColor>
+            <tertiaryColor>4e5b45</tertiaryColor>
+            <systemColor>4a7c32</systemColor>
+            <placeholderColor>f3f6e8</placeholderColor>
+            <bgAsset>./assets/box.png</bgAsset>
+            <bgTint>e5e9d3</bgTint>
+            <arrowBlockAsset>./assets/arrow_block.svg</arrowBlockAsset>
+            <selectionBoxAsset>./assets/selection_box.png</selectionBoxAsset>
+            <starFilledAsset>./assets/star-filled.svg</starFilledAsset>
+            <starUnfilledAsset>./assets/light/star-unfilled.svg</starUnfilledAsset>
+        </variables>
+    </colorScheme>
+
+    <!-- 4. Sunny Citrus (Dark / Light) — Pistachio & tangerine-lemon summer arcade -->
+    <colorScheme name="sunny-citrus-dark">
+        <variables>
+            <colorSchemeName>dark</colorSchemeName>
+            <backgroundColor>26221a</backgroundColor>
+            <backgroundColor2>1d1912</backgroundColor2>
+            <mainColor>ffb74d</mainColor>
+            <highlightColor>a8e06c</highlightColor>
+            <secondaryColor>fff8eb</secondaryColor>
+            <tertiaryColor>bba98e</tertiaryColor>
+            <systemColor>ff9800</systemColor>
+            <placeholderColor>383226</placeholderColor>
+            <bgAsset>./assets/box.png</bgAsset>
+            <bgTint>26221a</bgTint>
+            <arrowBlockAsset>./assets/arrow_block.svg</arrowBlockAsset>
+            <selectionBoxAsset>./assets/selection_box.png</selectionBoxAsset>
+            <starFilledAsset>./assets/star-filled.svg</starFilledAsset>
+            <starUnfilledAsset>./assets/dark/star-unfilled.svg</starUnfilledAsset>
+        </variables>
+    </colorScheme>
+    <colorScheme name="sunny-citrus-light">
+        <variables>
+            <colorSchemeName>light</colorSchemeName>
+            <backgroundColor>fff8e8</backgroundColor>
+            <backgroundColor2>f6ebd2</backgroundColor2>
+            <mainColor>b5570b</mainColor>
+            <highlightColor>449624</highlightColor>
+            <secondaryColor>302518</secondaryColor>
+            <tertiaryColor>6b5a44</tertiaryColor>
+            <systemColor>66ad3e</systemColor>
+            <placeholderColor>ffffff</placeholderColor>
+            <bgAsset>./assets/box.png</bgAsset>
+            <bgTint>fff8e8</bgTint>
+            <arrowBlockAsset>./assets/arrow_block.svg</arrowBlockAsset>
+            <selectionBoxAsset>./assets/selection_box.png</selectionBoxAsset>
+            <starFilledAsset>./assets/star-filled.svg</starFilledAsset>
+            <starUnfilledAsset>./assets/light/star-unfilled.svg</starUnfilledAsset>
+        </variables>
+    </colorScheme>
+
+    <!-- 5. Arcade Mint (Dark / Light) — Pistachio & sky-blue Joy-Con soda pop -->
+    <colorScheme name="arcade-mint-dark">
+        <variables>
+            <colorSchemeName>dark</colorSchemeName>
+            <backgroundColor>19262c</backgroundColor>
+            <backgroundColor2>121d22</backgroundColor2>
+            <mainColor>9ae27a</mainColor>
+            <highlightColor>5fd4ff</highlightColor>
+            <secondaryColor>eef8fa</secondaryColor>
+            <tertiaryColor>8fb0ba</tertiaryColor>
+            <systemColor>4cc3f7</systemColor>
+            <placeholderColor>243840</placeholderColor>
+            <bgAsset>./assets/box.png</bgAsset>
+            <bgTint>19262c</bgTint>
+            <arrowBlockAsset>./assets/arrow_block.svg</arrowBlockAsset>
+            <selectionBoxAsset>./assets/selection_box.png</selectionBoxAsset>
+            <starFilledAsset>./assets/star-filled.svg</starFilledAsset>
+            <starUnfilledAsset>./assets/dark/star-unfilled.svg</starUnfilledAsset>
+        </variables>
+    </colorScheme>
+    <colorScheme name="arcade-mint-light">
+        <variables>
+            <colorSchemeName>light</colorSchemeName>
+            <backgroundColor>eaf7f8</backgroundColor>
+            <backgroundColor2>daf0f2</backgroundColor2>
+            <mainColor>106d91</mainColor>
+            <highlightColor>3f8f26</highlightColor>
+            <secondaryColor>162d36</secondaryColor>
+            <tertiaryColor>456773</tertiaryColor>
+            <systemColor>54a83d</systemColor>
+            <placeholderColor>ffffff</placeholderColor>
+            <bgAsset>./assets/box.png</bgAsset>
+            <bgTint>eaf7f8</bgTint>
+            <arrowBlockAsset>./assets/arrow_block.svg</arrowBlockAsset>
+            <selectionBoxAsset>./assets/selection_box.png</selectionBoxAsset>
+            <starFilledAsset>./assets/star-filled.svg</starFilledAsset>
+            <starUnfilledAsset>./assets/light/star-unfilled.svg</starUnfilledAsset>
+        </variables>
+    </colorScheme>
+
+    <!-- 6. HD-2D Pixel Art (Dark / Light) — Cozy RPG pixel diorama with lantern twilight & sunlit orchard -->
+    <colorScheme name="hd2d-pixel-dark">
+        <variables>
+            <colorSchemeName>dark</colorSchemeName>
+            <backgroundColor>1e1c16</backgroundColor>
+            <backgroundColor2>161410</backgroundColor2>
+            <mainColor>f2c763</mainColor>
+            <highlightColor>a4e36b</highlightColor>
+            <secondaryColor>f9f2df</secondaryColor>
+            <tertiaryColor>bda988</tertiaryColor>
+            <systemColor>90cf5b</systemColor>
+            <placeholderColor>2e2a20</placeholderColor>
+            <bgAsset>./assets/pixel/hd2d-dark.png</bgAsset>
+            <bgTint>ffffff</bgTint>
+            <arrowBlockAsset>./assets/pixel/arrow_block.svg</arrowBlockAsset>
+            <selectionBoxAsset>./assets/pixel/selection_box.png</selectionBoxAsset>
+            <starFilledAsset>./assets/pixel/star-filled.svg</starFilledAsset>
+            <starUnfilledAsset>./assets/pixel/star-unfilled.svg</starUnfilledAsset>
+        </variables>
+    </colorScheme>
+    <colorScheme name="hd2d-pixel-light">
+        <variables>
+            <colorSchemeName>light</colorSchemeName>
+            <backgroundColor>f6eed8</backgroundColor>
+            <backgroundColor2>eadfc1</backgroundColor2>
+            <mainColor>2f6e31</mainColor>
+            <highlightColor>b56b12</highlightColor>
+            <secondaryColor>2a2115</secondaryColor>
+            <tertiaryColor>63533d</tertiaryColor>
+            <systemColor>4b8e3b</systemColor>
+            <placeholderColor>fdf9ec</placeholderColor>
+            <bgAsset>./assets/pixel/hd2d-light.png</bgAsset>
+            <bgTint>ffffff</bgTint>
+            <arrowBlockAsset>./assets/pixel/arrow_block.svg</arrowBlockAsset>
+            <selectionBoxAsset>./assets/pixel/selection_box.png</selectionBoxAsset>
+            <starFilledAsset>./assets/pixel/star-filled.svg</starFilledAsset>
+            <starUnfilledAsset>./assets/pixel/star-unfilled.svg</starUnfilledAsset>
         </variables>
     </colorScheme>
 </theme>

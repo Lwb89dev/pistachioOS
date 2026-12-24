@@ -33,6 +33,7 @@ install)
         apt-get install -y --no-install-recommends "$(realpath "$ESDE_DEB")"
         install -D -m 644 "$SRC/es-de/es_settings.xml" "$SHARE/es-de/es_settings.xml"
         install -D -m 644 "$SRC/es-de/es_find_rules.xml" "$SHARE/es-de/es_find_rules.xml"
+        install -D -m 644 "$SRC/es-de/resources/graphics/splash.svg" "$SHARE/es-de/resources/graphics/splash.svg"
         bash "$SRC/../build/scripts/make-theme.sh" /usr/share/es-de/themes/modern-es-de "$SHARE/es-de/theme"
     else
         echo "note: no ES-DE package found, RetroArch stays the main screen"

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 48" width="40" height="48">
+  <!-- Playful pistachio-badge indicator (tinted by ES-DE with ${mainColor}) -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M20 4 C30.5 4 37 13 37 24 C37 35 30.5 44 20 44 C9.5 44 3 35 3 24 C3 13 9.5 4 20 4 Z M20 11 C15 11 12 16.5 12 24 C12 31.5 15 37 20 37 C25 37 28 31.5 28 24 C28 16.5 25 11 20 11 Z"/>
+  <ellipse cx="20" cy="24" rx="5.5" ry="9.5" fill="#ffffff"/>
+</svg>

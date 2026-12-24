@@ -21,6 +21,8 @@ StandardOutput=journal
 StandardError=journal
 WorkingDirectory=~
 Environment=XDG_SESSION_TYPE=x11 XDG_SESSION_CLASS=user XDG_SESSION_DESKTOP=pistachioos
+# The splash stays until here. Without this Plymouth never ends, and systemd never sees the boot as finished.
+ExecStartPre=-+/usr/bin/timeout 5 /usr/bin/plymouth quit --retain-splash
 ExecStart=/usr/bin/xinit /usr/local/bin/pistachio-session -- /usr/bin/X :0 vt7 -core -keeptty -nocursor -nolisten tcp
 # xinit also exits with 1 when it is stopped on purpose. Repeated failures still hit the start limit.
 SuccessExitStatus=1

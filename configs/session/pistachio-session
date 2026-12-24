@@ -18,11 +18,13 @@ mkdir -p "$DATA/config/retroarch" "$DATA/logs" || exit 1
 exec >"$LOG" 2>&1
 
 # Frontend files. The settings belong to the user after the first start.
-mkdir -p "$ESDE_APPDATA_DIR/settings" "$ESDE_APPDATA_DIR/custom_systems" "$ESDE_APPDATA_DIR/themes"
+mkdir -p "$ESDE_APPDATA_DIR/settings" "$ESDE_APPDATA_DIR/custom_systems" "$ESDE_APPDATA_DIR/themes" "$ESDE_APPDATA_DIR/resources/graphics"
 [ -f "$ESDE_APPDATA_DIR/settings/es_settings.xml" ] ||
     cp "$SHARE/es-de/es_settings.xml" "$ESDE_APPDATA_DIR/settings/es_settings.xml"
 cp "$SHARE/es-de/es_find_rules.xml" "$ESDE_APPDATA_DIR/custom_systems/es_find_rules.xml"
 ln -sfn "$SHARE/es-de/theme" "$ESDE_APPDATA_DIR/themes/pistachio-es-de"
+[ -f "$SHARE/es-de/resources/graphics/splash.svg" ] &&
+    ln -sfn "$SHARE/es-de/resources/graphics/splash.svg" "$ESDE_APPDATA_DIR/resources/graphics/splash.svg"
 
 # A desktop session that just ended can leave services behind. They attach to this display and rotate it.
 systemctl --user --no-block stop graphical-session.target unity-session.target \
