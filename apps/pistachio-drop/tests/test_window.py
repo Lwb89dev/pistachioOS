@@ -154,6 +154,33 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(w.pair_button.get_sensitive())
         self.shot("6-pair")
 
+        # Boot tab UI: placeholder command, explicit update banner, file selection and custom hook
+        self.assertEqual(drop.BOOT_COMMAND, "QUI-NON-CI-VA-NULLA")
+        w.pages.set_visible_child_name("boot")
+        w.boot_button.emit("clicked")
+        self.assertIn("QUI-NON-CI-VA-NULLA", w.boot_feedback.get_label())
+
+        bin_file = file("boot-demo.bin", b"\x00" * 64)
+        w.set_update_state("downloading", "Scarico aggiornamento v1.0 in background…")
+        self.assertTrue(w.update_banner.get_revealed())
+        self.assertTrue(w.updating_boot)
+        self.shot("7-boot-downloading")
+
+        w.set_update_state("updated", "File di avvio aggiornato a v1.0.", file_path=bin_file, version="v1.0")
+        self.assertFalse(w.updating_boot)
+        self.assertTrue(w.update_banner.get_revealed())
+        self.assertIn("boot-demo.bin", w.boot_file_row.get_subtitle())
+
+        ran = []
+        w.boot_handler = lambda path: (ran.append(path), "Switch avviata!")[1]
+        w._refresh_boot_ui()
+        self.shot("8-boot-ready")
+        w.boot_button.emit("clicked")
+        wait(lambda: not w.boot_busy and bool(ran))
+        self.assertEqual(ran, [bin_file])
+        self.assertEqual(w.boot_feedback.get_label(), "Switch avviata!")
+        self.assertFalse(w.wants_covers(), "saving boot settings must preserve covers preference")
+
 
 try:
     result = unittest.main(exit=False).result

@@ -16,14 +16,15 @@ pack() { tar --owner=0 --group=0 --numeric-owner --mtime=@"${SOURCE_DATE_EPOCH:-
 
 portable="$work/pistachio-drop-$version"
 install -D -m 755 -t "$portable" $app/pistachio-drop $app/install.sh
-install -m 644 -t "$portable" $app/console.py $app/covers.py $app/README.md LICENSE
+install -m 644 -t "$portable" $app/console.py $app/covers.py $app/fusee.py $app/hekate.py $app/70-pistachio-drop.rules $app/README.md LICENSE
 install -D -m 644 $app/$icon "$portable/$icon"
 pack "$out/pistachio-drop-$version.tar.gz" -C "$work" "pistachio-drop-$version"
 
 root="$work/root"
 install -D -m 755 $app/pistachio-drop "$root/usr/share/pistachio-drop/pistachio-drop"
-install -m 644 -t "$root/usr/share/pistachio-drop" $app/console.py $app/covers.py
+install -m 644 -t "$root/usr/share/pistachio-drop" $app/console.py $app/covers.py $app/fusee.py $app/hekate.py
 install -D -m 644 $app/$icon "$root/usr/share/$icon"
+install -D -m 644 $app/70-pistachio-drop.rules "$root/usr/lib/udev/rules.d/70-pistachio-drop.rules"
 install -D -m 644 LICENSE "$root/usr/share/doc/pistachio-drop/copyright"
 mkdir -p "$root/usr/bin" "$work/data"
 ln -s ../share/pistachio-drop/pistachio-drop "$root/usr/bin/pistachio-drop"
@@ -38,7 +39,7 @@ Architecture: all
 Maintainer: pistachioOS
 Section: games
 Priority: optional
-Depends: python3 (>= 3.11), python3-gi, ca-certificates, gir1.2-gtk-4.0 (>= 4.12), gir1.2-adw-1 (>= 1.5), adwaita-icon-theme, librsvg2-common, openssh-client, avahi-utils
+Depends: python3 (>= 3.11), python3-gi, python3-usb, libusb-1.0-0, udev, ca-certificates, gir1.2-gtk-4.0 (>= 4.12), gir1.2-adw-1 (>= 1.5), adwaita-icon-theme, librsvg2-common, openssh-client, avahi-utils
 Homepage: https://github.com/Lwb89dev/pistachioOS
 Description: Copy your own game dumps to a pistachioOS console
  Drag the dumps made from your own cartridges into the window and they

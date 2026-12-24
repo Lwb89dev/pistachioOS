@@ -10,6 +10,12 @@ App per Linux che copia sulla console i dump fatti dalle proprie cartucce. Si tr
 
 Non contiene né scarica giochi.
 
+## Avvio della Switch
+
+La scheda **Avvio Switch** controlla le release di Hekate su GitHub a ogni avvio dell'app. Scarica l'ultimo payload Erista dalle [release ufficiali CTCaer](https://github.com/CTCaer/hekate/releases), controlla l'hash SHA-256 pubblicato da GitHub e lo seleziona per l'avvio. GitHub riceve la normale richiesta di rete dal tuo computer. Il download avviene in una cartella privata di Pistachio Drop. Puoi scegliere un altro `.bin`: gli aggiornamenti di Hekate non lo sostituiscono; **Usa Hekate** scarica e seleziona di nuovo la release ufficiale.
+
+Per inviarlo serve [`fusee-launcher.py`](https://github.com/Smeat/fusee-launcher) con `intermezzo.bin` nella stessa cartella, oltre a PyUSB e libusb. Pistachio Drop prova a trovare `fusee-launcher` nel `PATH`; altrimenti puoi indicare lo script con **Scegli…**. Su Debian o Ubuntu, PyUSB è nel pacchetto `python3-usb`. Il `.deb` aggiunge una regola udev per l'accesso alla sola periferica Switch in modalità RCM; nel `.tar.gz` trovi `70-pistachio-drop.rules` da installare manualmente se serve. Metti la Switch in modalità RCM prima di premere **Avvia Switch**.
+
 ## Copertine
 
 Vengono dall'archivio [libretro-thumbnails](https://github.com/libretro-thumbnails) su GitHub. L'app scarica l'elenco di ogni console, cerca il nome sul computer e poi scarica solo l'immagine trovata. I nomi dei tuoi file non vengono inviati, ma GitHub vede quali copertine scarichi. Le copertine appartengono ai rispettivi titolari e non sono incluse nell'app.

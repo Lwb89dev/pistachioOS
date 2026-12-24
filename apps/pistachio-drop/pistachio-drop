@@ -8,16 +8,19 @@ import threading
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import console as core  # noqa: E402
 import covers as art  # noqa: E402
+import fusee  # noqa: E402
+import hekate  # noqa: E402
 
 try:
     import gi
     gi.require_version("Gtk", "4.0")
     gi.require_version("Adw", "1")
-    from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
+    from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 except (ImportError, ValueError):
     sys.exit("Pistachio Drop: servono GTK 4, libadwaita e PyGObject.")
 
 APP_ID = "io.github.lwb89dev.PistachioDrop"
+BOOT_COMMAND = "QUI-NON-CI-VA-NULLA"
 MESSAGES = {
     "offline": "Non trovo la Switch. Controlla che sia accesa e collegata al Wi-Fi di casa.",
     "denied": "La password non è giusta. Riprova.",
@@ -31,11 +34,17 @@ MESSAGES = {
     "disk": "La Switch non riesce a salvare il file",
 }
 CSS = """
-.drop { border: 2px dashed alpha(#93c572, .7); border-radius: 18px; background: alpha(#93c572, .08); }
-.drop.over { border-style: solid; background: alpha(#93c572, .28); }
-.go { background: #5b8a34; color: white; }
-.go:disabled { opacity: .5; }
-.ok { color: #6f9a4b; }
+.drop { border: 2px dashed alpha(#7cb855, .75); border-radius: 20px; background: alpha(#93c572, .08); }
+.drop.over { border-style: solid; background: alpha(#93c572, .26); }
+.go { background: #548c32; color: white; font-weight: 700; padding: 10px 26px; }
+.go:hover { background: #497c2b; }
+.go:disabled { opacity: .48; }
+.ok { color: #548c32; }
+.boot-hero { border-radius: 22px; background: alpha(#93c572, .10); border: 1px solid alpha(#7cb855, .32); padding: 18px 20px; }
+.status-pill { border-radius: 999px; padding: 5px 14px; font-weight: 600; font-size: 0.9em;
+               background: alpha(currentColor, .08); }
+.status-pill.ready { background: alpha(#7cb855, .20); color: #3d7524; }
+.status-pill.working { background: alpha(#e6a124, .20); color: #9c6308; }
 """
 
 
@@ -58,6 +67,31 @@ def background(work, done):
 
 def explain(code):
     return MESSAGES.get(code, "Non riesco a leggere questo file" if code == "file" else "Qualcosa è andato storto. Riprova")
+
+
+def saved_app_settings(folder):
+    try:
+        with open(os.path.join(folder, "settings.json")) as settings_file:
+            data = json.load(settings_file)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def default_boot_handler(folder):
+    def launch(path):
+        settings = saved_app_settings(folder)
+        return fusee.launch_payload(path, settings.get("fusee_launcher"))
+    return launch
+
+
+def default_update_handler(folder):
+    def update(current_file, notify):
+        settings = saved_app_settings(folder)
+        manual_file = settings.get("boot_file") and settings.get("boot_source") != "hekate"
+        activate = current_file is None or not manual_file
+        return hekate.ensure_latest(folder, current_file, notify, activate=activate)
+    return update
 
 
 class GameRow(Adw.ActionRow):
@@ -102,13 +136,46 @@ class GameRow(Adw.ActionRow):
 
 
 class Window(Adw.ApplicationWindow):
-    def __init__(self, app, console, covers):
-        super().__init__(application=app, title="Pistachio Drop", default_width=640, default_height=680)
+    """Main window with two sections:
+    - Giochi: drag-and-drop ROM & cover transfer over Wi-Fi.
+    - Avvio: single-click boot UI + explicit startup update status.
+
+    `boot_handler` and `update_handler` can override the production handlers:
+    - boot_handler(boot_file: str) -> str | None  (runs on a background thread when clicking Avvia Switch)
+    - update_handler(current_file: str | None, notify: callable) -> None
+      where notify(state, message, file_path=None, version=None) updates the UI explicitly
+      (states: "checking", "downloading", "updated", "up-to-date", "error").
+    """
+
+    def __init__(self, app, console, covers, boot_handler=None, update_handler=None, require_fusee=False):
+        super().__init__(application=app, title="Pistachio Drop", default_width=640, default_height=700)
         self.covers, self.settings = covers, os.path.join(console.folder, "settings.json")
         self.console, self.rows, self.games, self.busy, self.online = console, [], {}, False, False
+        self.boot_handler, self.update_handler = boot_handler, update_handler
+        self.require_fusee = require_fusee
+        self.boot_busy, self.updating_boot = False, False
+        saved = self._read_settings()
+        self.boot_file = saved.get("boot_file", "") if isinstance(saved.get("boot_file", ""), str) else ""
+        self.boot_version = saved.get("boot_version", "") if isinstance(saved.get("boot_version", ""), str) else ""
+        source = saved.get("boot_source")
+        self.boot_source = source if source in ("manual", "hekate") else ("manual" if self.boot_file else "hekate")
+        self.fusee_launcher = saved.get("fusee_launcher", "") if isinstance(saved.get("fusee_launcher", ""), str) else ""
+
+        self.pages = Adw.ViewStack()
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
-        view = Adw.ToolbarView(content=self.stack)
+        self.stack.add_named(self.build_pairing(), "pair")
+        self.stack.add_named(self.build_main(), "main")
+
+        games_page = self.pages.add_titled_with_icon(self.stack, "games", "Giochi", "input-gaming-symbolic")
+        self.boot_page = self.pages.add_titled_with_icon(self.build_boot(), "boot", "Avvio Switch", "media-playback-start-symbolic")
+        _ = games_page
+
+        self.toasts = Adw.ToastOverlay(child=self.pages)
+        view = Adw.ToolbarView(content=self.toasts)
         header = Adw.HeaderBar()
+        self.switcher = Adw.ViewSwitcher(stack=self.pages, policy=Adw.ViewSwitcherPolicy.WIDE)
+        header.set_title_widget(self.switcher)
+
         self.menu_button = Gtk.MenuButton(icon_name="open-menu-symbolic", tooltip_text="Menu", primary=True)
         menu = Gio.Menu()
         menu.append("Copertine automatiche", "win.covers")
@@ -118,7 +185,13 @@ class Window(Adw.ApplicationWindow):
         self.menu_button.set_menu_model(menu)
         header.pack_end(self.menu_button)
         view.add_top_bar(header)
+
+        # Explicit top banner for background update notifications across all tabs
+        self.update_banner = Adw.Banner(revealed=False)
+        self.update_banner.connect("button-clicked", self._on_banner_clicked)
+        view.add_top_bar(self.update_banner)
         self.set_content(view)
+
         self.auto_covers = Gio.SimpleAction.new_stateful("covers", None, GLib.Variant("b", self.wants_covers()))
         self.auto_covers.connect("activate", self.toggle_covers)
         self.add_action(self.auto_covers)
@@ -126,29 +199,41 @@ class Window(Adw.ApplicationWindow):
             entry = Gio.SimpleAction(name=name)
             entry.connect("activate", action)
             self.add_action(entry)
-        self.stack.add_named(self.build_pairing(), "pair")
-        self.stack.add_named(self.build_main(), "main")
         self.connect("close-request", self.closing)
+        self._refresh_boot_ui()
         if console.paired:
             self.show_main()
         else:
             self.show_pairing()
+        if self.update_handler:
+            GLib.idle_add(lambda: (self.check_boot_updates(startup=True), False)[1])
+
+    # Settings helpers
+
+    def _read_settings(self):
+        try:
+            with open(self.settings) as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def _write_settings(self, **changes):
+        data = self._read_settings()
+        data.update(changes)
+        os.makedirs(os.path.dirname(self.settings), mode=0o700, exist_ok=True)
+        with open(self.settings, "w") as f:
+            json.dump(data, f)
 
     # Covers
 
     def wants_covers(self):
-        try:
-            with open(self.settings) as f:
-                return json.load(f).get("covers") is not False
-        except (OSError, ValueError, AttributeError):
-            return True
+        return self._read_settings().get("covers") is not False
 
     def toggle_covers(self, action, _parameter):
         wanted = not action.get_state().get_boolean()
         action.set_state(GLib.Variant("b", wanted))
-        os.makedirs(os.path.dirname(self.settings), mode=0o700, exist_ok=True)
-        with open(self.settings, "w") as f:
-            json.dump({"covers": wanted}, f)
+        self._write_settings(covers=wanted)
 
     def add_covers(self):
         """On a thread: find a cover for every game on the console that has none. Returns (added, not found, problem)."""
@@ -203,6 +288,270 @@ class Window(Adw.ApplicationWindow):
             self.check_console()
         background(work, done)
 
+    # Boot / Avvio Switch
+
+    def build_boot(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14,
+                      margin_top=14, margin_bottom=14, margin_start=18, margin_end=18)
+
+        hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=9, halign=Gtk.Align.FILL)
+        hero.add_css_class("boot-hero")
+
+        self.boot_pill = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+        self.boot_pill.add_css_class("status-pill")
+        self.boot_pill_icon = Gtk.Image(icon_name="dialog-information-symbolic")
+        self.boot_pill_label = Gtk.Label(label="Pronto")
+        self.boot_pill.append(self.boot_pill_icon)
+        self.boot_pill.append(self.boot_pill_label)
+
+        title = Gtk.Label(label="Avvia pistachioOS con un click", wrap=True, justify=Gtk.Justification.CENTER)
+        title.add_css_class("title-2")
+        subtitle = Gtk.Label(
+            label="Metti la Switch in modalità RCM, collegala via USB e premi il pulsante.",
+            wrap=True, justify=Gtk.Justification.CENTER)
+        subtitle.add_css_class("dim-label")
+
+        self.boot_button = Gtk.Button(label="Avvia Switch", halign=Gtk.Align.CENTER)
+        self.boot_button.add_css_class("pill")
+        self.boot_button.add_css_class("go")
+        self.boot_button.connect("clicked", lambda *_: self.trigger_boot())
+
+        self.boot_feedback = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, visible=False)
+        self.boot_feedback.add_css_class("dim-label")
+
+        for widget in (Gtk.Image(icon_name=APP_ID, pixel_size=76), self.boot_pill, title, subtitle,
+                       self.boot_button, self.boot_feedback):
+            hero.append(widget)
+
+        group = Adw.PreferencesGroup(
+            title="Payload di avvio",
+            description="Pistachio Drop usa fusee-launcher per inviare il payload via USB. Hekate si aggiorna dalle release ufficiali CTCaer.")
+
+        self.launcher_row = Adw.ActionRow(title="Fusee-launcher", use_markup=False)
+        self.choose_launcher_btn = Gtk.Button(label="Scegli…", valign=Gtk.Align.CENTER)
+        self.choose_launcher_btn.connect("clicked", self.choose_launcher_file)
+        self.launcher_row.add_suffix(self.choose_launcher_btn)
+        group.add(self.launcher_row)
+
+        self.boot_file_row = Adw.ActionRow(title="Payload selezionato", use_markup=False)
+        self.choose_boot_btn = Gtk.Button(label="Scegli .bin…", valign=Gtk.Align.CENTER)
+        self.choose_boot_btn.connect("clicked", self.choose_boot_file)
+        self.boot_file_row.add_suffix(self.choose_boot_btn)
+        group.add(self.boot_file_row)
+
+        self.boot_update_row = Adw.ActionRow(title="Hekate ufficiale", use_markup=False)
+        self.boot_update_spinner = Gtk.Spinner(valign=Gtk.Align.CENTER, visible=False)
+        self.boot_update_btn = Gtk.Button(icon_name="view-refresh-symbolic", valign=Gtk.Align.CENTER,
+                                          tooltip_text="Controlla aggiornamenti adesso")
+        self.boot_update_btn.add_css_class("flat")
+        self.boot_update_btn.connect("clicked", lambda *_: self.check_boot_updates(startup=False))
+        self.use_hekate_btn = Gtk.Button(label="Usa Hekate", valign=Gtk.Align.CENTER,
+                                         tooltip_text="Scarica e seleziona l'ultima release ufficiale di Hekate")
+        self.use_hekate_btn.connect("clicked", lambda *_: self.check_boot_updates(startup=False, use_hekate=True))
+        self.boot_update_row.add_suffix(self.boot_update_spinner)
+        self.boot_update_row.add_suffix(self.boot_update_btn)
+        self.boot_update_row.add_suffix(self.use_hekate_btn)
+        group.add(self.boot_update_row)
+
+        box.append(hero)
+        box.append(group)
+        return Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=480), hscrollbar_policy=Gtk.PolicyType.NEVER)
+
+    def _on_banner_clicked(self, _banner):
+        self.update_banner.set_revealed(False)
+
+    def _refresh_boot_ui(self):
+        try:
+            launcher = fusee.locate_launcher(self.fusee_launcher or None)
+            self.launcher_available = bool(launcher)
+            if launcher:
+                self.launcher_row.set_subtitle(os.path.basename(launcher))
+            else:
+                self.launcher_row.set_subtitle("Non trovato: seleziona fusee-launcher.py")
+        except fusee.FuseeError as error:
+            self.launcher_available = False
+            self.launcher_row.set_subtitle(str(error))
+
+        has_file = bool(self.boot_file)
+        name = os.path.basename(self.boot_file) if has_file else "Nessun file selezionato"
+        if has_file and self.boot_version:
+            self.boot_file_row.set_subtitle("%s · %s" % (name, self.boot_version))
+        else:
+            self.boot_file_row.set_subtitle(name)
+
+        if not self.updating_boot and not self.boot_update_row.get_subtitle():
+            self.boot_update_row.set_subtitle(
+                "Controllo automatico delle release ufficiali all'avvio" if self.update_handler
+                else "Nessun gestore aggiornamenti configurato nel codice")
+
+        for cls in ("ready", "working"):
+            self.boot_pill.remove_css_class(cls)
+        if self.boot_busy:
+            self.boot_pill.add_css_class("working")
+            self.boot_pill_icon.set_from_icon_name("system-run-symbolic")
+            self.boot_pill_label.set_label("Avvio in corso…")
+        elif self.boot_handler and has_file and (self.launcher_available or not self.require_fusee):
+            self.boot_pill.add_css_class("ready")
+            self.boot_pill_icon.set_from_icon_name("object-select-symbolic")
+            self.boot_pill_label.set_label("Pronto per l'avvio")
+        elif self.boot_handler and has_file:
+            self.boot_pill_icon.set_from_icon_name("dialog-information-symbolic")
+            self.boot_pill_label.set_label("Seleziona fusee-launcher")
+        elif not self.boot_handler:
+            self.boot_pill_icon.set_from_icon_name("dialog-information-symbolic")
+            self.boot_pill_label.set_label("Comando di avvio da collegare")
+        else:
+            self.boot_pill_icon.set_from_icon_name("dialog-information-symbolic")
+            self.boot_pill_label.set_label("Scegli un file .bin")
+
+        self.boot_button.set_sensitive(not self.boot_busy and not self.updating_boot)
+        self.boot_button.set_label("Avvio in corso…" if self.boot_busy else "Avvia Switch")
+        self.choose_boot_btn.set_sensitive(not self.boot_busy and not self.updating_boot)
+        self.choose_launcher_btn.set_sensitive(not self.boot_busy and not self.updating_boot)
+        self.boot_update_btn.set_sensitive(not self.updating_boot and not self.boot_busy)
+        self.use_hekate_btn.set_sensitive(not self.updating_boot and not self.boot_busy)
+
+    def set_boot_feedback(self, text):
+        self.boot_feedback.set_label(text)
+        self.boot_feedback.set_visible(bool(text))
+
+    def choose_boot_file(self, _button):
+        dialog = Gtk.FileDialog(title="Scegli il file di avvio (.bin)")
+        flt = Gtk.FileFilter()
+        flt.set_name("File binari (*.bin)")
+        flt.add_pattern("*.bin")
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(flt)
+        dialog.set_filters(filters)
+
+        def chosen(_dialog, result):
+            try:
+                picked = dialog.open_finish(result)
+            except GLib.Error:
+                return
+            path = picked.get_path()
+            if path:
+                self.set_boot_file(path, version="", source="manual")
+        dialog.open(self, None, chosen)
+
+    def choose_launcher_file(self, _button):
+        dialog = Gtk.FileDialog(title="Scegli fusee-launcher.py")
+        flt = Gtk.FileFilter()
+        flt.set_name("Fusee-launcher o script Python")
+        flt.add_pattern("*fusee*launcher*")
+        flt.add_pattern("*.py")
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(flt)
+        dialog.set_filters(filters)
+
+        def chosen(_dialog, result):
+            try:
+                picked = dialog.open_finish(result)
+            except GLib.Error:
+                return
+            path = picked.get_path()
+            if path:
+                self.fusee_launcher = path
+                self._write_settings(fusee_launcher=path)
+                self._refresh_boot_ui()
+        dialog.open(self, None, chosen)
+
+    def set_boot_file(self, path, version=None, source="manual"):
+        self.boot_file = path or ""
+        if version is not None:
+            self.boot_version = version
+        self.boot_source = source
+        self._write_settings(boot_file=self.boot_file, boot_version=self.boot_version, boot_source=source)
+        self._refresh_boot_ui()
+
+    def trigger_boot(self):
+        if self.boot_busy:
+            return
+        if not self.boot_handler and BOOT_COMMAND == "QUI-NON-CI-VA-NULLA":
+            msg = "Comando non configurato (QUI-NON-CI-VA-NULLA)."
+            self.set_boot_feedback(msg)
+            self.toasts.add_toast(Adw.Toast(title=msg))
+            return
+        if not self.boot_file:
+            msg = "Scegli prima un file .bin qui sotto."
+            self.set_boot_feedback(msg)
+            return
+        self.boot_busy = True
+        self.set_boot_feedback("Avvio la Switch…")
+        self._refresh_boot_ui()
+
+        def run():
+            try:
+                message = self.boot_handler(self.boot_file)
+                error = None
+            except Exception as exc:  # noqa: BLE001 — user-supplied hook
+                message, error = None, str(exc) or "Errore durante l'avvio."
+            GLib.idle_add(lambda: (self._boot_done(message, error), False)[1])
+        threading.Thread(target=run, daemon=True).start()
+
+    def _boot_done(self, message, error):
+        self.boot_busy = False
+        text = error or message or "Avvio completato."
+        self.set_boot_feedback(text)
+        self.toasts.add_toast(Adw.Toast(title=text))
+        self._refresh_boot_ui()
+
+    def set_update_state(self, state, message, file_path=None, version=None):
+        """Explicitly report background update progress in the banner, Avvio tab, and toasts."""
+        if file_path is not None:
+            self.set_boot_file(file_path, version=version if version is not None else self.boot_version,
+                               source="hekate")
+        elif version is not None:
+            self.boot_version = version
+            self._write_settings(boot_version=self.boot_version)
+
+        working = state in ("checking", "downloading")
+        self.updating_boot = working
+        self.boot_update_spinner.set_visible(working)
+        self.boot_update_spinner.set_spinning(working)
+        self.boot_update_row.set_subtitle(message)
+        self.boot_page.set_needs_attention(state == "updated" and self.pages.get_visible_child_name() != "boot")
+
+        if state == "downloading":
+            self.update_banner.set_title(message)
+            self.update_banner.set_button_label("")
+            self.update_banner.set_revealed(True)
+        elif state == "updated":
+            self.update_banner.set_title(message)
+            self.update_banner.set_button_label("Chiudi")
+            self.update_banner.set_revealed(True)
+            self.toasts.add_toast(Adw.Toast(title=message))
+        elif state == "error":
+            self.update_banner.set_title(message)
+            self.update_banner.set_button_label("Chiudi")
+            self.update_banner.set_revealed(True)
+        elif state == "up-to-date":
+            self.update_banner.set_revealed(False)
+        self._refresh_boot_ui()
+
+    def check_boot_updates(self, startup=False, use_hekate=False):
+        if self.updating_boot:
+            return
+        if not self.update_handler:
+            if not startup:
+                msg = "Nessun gestore aggiornamenti configurato nel codice."
+                self.boot_update_row.set_subtitle(msg)
+                self.toasts.add_toast(Adw.Toast(title=msg))
+            return
+
+        self.update_banner.set_revealed(False)
+        self.set_update_state("checking", "Controllo le release ufficiali di Hekate…")
+
+        def notify(state, message, file_path=None, version=None):
+            GLib.idle_add(lambda: (self.set_update_state(state, message, file_path, version), False)[1])
+
+        def run():
+            try:
+                self.update_handler(None if use_hekate else self.boot_file, notify)
+            except Exception as exc:  # noqa: BLE001 — user-supplied hook
+                notify("error", str(exc) or "Controllo aggiornamenti non riuscito.")
+        threading.Thread(target=run, daemon=True).start()
+
     # Pairing
 
     def build_pairing(self):
@@ -240,6 +589,7 @@ class Window(Adw.ApplicationWindow):
     def show_pairing(self):
         if self.busy:
             return
+        self.pages.set_visible_child_name("games")
         self.stack.set_visible_child_name("pair")
         self.back_button.set_visible(self.console.paired)
         self.pairing_busy(True, "Cerco la tua Switch…")
@@ -288,7 +638,7 @@ class Window(Adw.ApplicationWindow):
     # Games
 
     def build_main(self):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=8, margin_bottom=18, margin_start=18, margin_end=18)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=10, margin_bottom=18, margin_start=18, margin_end=18)
         line = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
         self.light = Gtk.Image()
         self.where = Gtk.Label(wrap=True)
@@ -333,6 +683,7 @@ class Window(Adw.ApplicationWindow):
         self.note.set_visible(bool(text))
 
     def show_main(self):
+        self.pages.set_visible_child_name("games")
         self.stack.set_visible_child_name("main")
         self.check_console()
 
@@ -517,9 +868,9 @@ class Window(Adw.ApplicationWindow):
         background(work, done)
 
     def closing(self, *_):
-        if not self.busy:
+        if not (self.busy or self.boot_busy):
             return False
-        dialog = Adw.AlertDialog(heading="Non ho ancora finito", body="Se chiudi adesso, quello che sto copiando non verrà aggiunto.")
+        dialog = Adw.AlertDialog(heading="Non ho ancora finito", body="Se chiudi adesso, l'operazione in corso verrà interrotta.")
         dialog.add_response("stay", "Continua")
         dialog.add_response("quit", "Chiudi lo stesso")
         dialog.set_response_appearance("quit", Adw.ResponseAppearance.DESTRUCTIVE)
@@ -536,9 +887,10 @@ class Window(Adw.ApplicationWindow):
 
 
 class App(Adw.Application):
-    def __init__(self, console=None, covers=None):
+    def __init__(self, console=None, covers=None, boot_handler=None, update_handler=None):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
         self.console, self.covers = console, covers
+        self.boot_handler, self.update_handler = boot_handler, update_handler
 
     def do_startup(self):
         Adw.Application.do_startup(self)
@@ -546,13 +898,26 @@ class App(Adw.Application):
         style.load_from_string(CSS)
         display = Gdk.Display.get_default()
         Gtk.StyleContext.add_provider_for_display(display, style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        Gtk.IconTheme.get_for_display(display).add_search_path(os.path.join(os.path.dirname(os.path.realpath(__file__)), "icons"))
+        theme = Gtk.IconTheme.get_for_display(display)
+        icons_dir = os.path.join(os.path.dirname(os.path.realpath(__file__)), "icons")
+        theme.set_search_path([icons_dir] + list(theme.get_search_path()))
 
     def do_activate(self):
         window = self.get_active_window()
         if not window:
+            built_in_handlers = self.console is None and self.covers is None
             console = self.console or core.Console()
-            window = Window(self, console, self.covers or art.Covers(console.folder))
+            boot_handler = self.boot_handler
+            update_handler = self.update_handler
+            require_fusee = False
+            if built_in_handlers and boot_handler is None:
+                boot_handler = default_boot_handler(console.folder)
+                require_fusee = True
+            if built_in_handlers and update_handler is None:
+                update_handler = default_update_handler(console.folder)
+            window = Window(self, console, self.covers or art.Covers(console.folder),
+                            boot_handler=boot_handler, update_handler=update_handler,
+                            require_fusee=require_fusee)
         window.present()
 
     def do_open(self, files, _count, _hint):
