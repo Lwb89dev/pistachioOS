@@ -48,7 +48,8 @@ Legenda: ⬜ da fare · 🟨 in corso · ✅ completato
 - ✅ Comandi da console: Joy-Con, levetta come croce, touch, tasti volume, Power breve per la sospensione e lungo per lo spegnimento
 - ✅ Schermata principale da console: ES-DE 3.5.0 compilato per la Switch, con i colori di pistachioOS. Da lì si avvia un gioco e, chiudendolo, si torna all'elenco
 - ✅ [Pistachio Drop](apps/pistachio-drop/README.md), app per Linux: si trascinano i propri dump e arrivano sulla console via Wi-Fi, con la copertina
-- ⬜ Prossimi passi: emulatore NES predefinito, rimozione del desktop, tema originale di pistachioOS
+- ✅ Aspetto di pistachioOS: 12 schemi di colore (6 coppie chiaro/scuro, una in stile HD-2D) e schermate di avvio proprie, dal logo di Hekate all'elenco dei giochi
+- ⬜ Prossimi passi: emulatore NES predefinito, rimozione del desktop, icone e suoni originali
 - ⬜ Test rimasti: consumo in sospensione prolungata, temperature sotto carico, dock, cuffie, Joy-Con Bluetooth
 
 ## Scelte di architettura
@@ -83,12 +84,13 @@ Chi lo usa importa i propri dump, posseduti legalmente.
 - **2026-12-23**: Avvio diretto in pistachioOS dopo un'accensione a freddo. Sistemati volume, touch, spegnimento e tasti dei Joy-Con che restavano bloccati.
 - **2026-12-23**: ES-DE diventa la schermata principale. Se non parte, la console apre RetroArch e poi il desktop di riserva.
 - **2026-12-23**: Prima versione di Pistachio Drop, provata copiando giochi e copertine sulla console.
+- **2026-12-24**: Dodici temi e nuove schermate di avvio, installati e avviati sulla console. Corretto lo splash di Ubuntu che restava attivo: per il sistema l'avvio non finiva mai, ora si conclude in circa 14 secondi. Pistachio Drop 0.2.0 aggiunge l'avvio della Switch via USB, ancora da provare su una console vera.
 
 ## Componenti di terze parti
 
 - [ES-DE](https://gitlab.com/es-de/emulationstation-de): licenza MIT, compilato dal sorgente ufficiale senza modifiche con `build/es-de/build.sh`.
 - Copertine: archivio [libretro-thumbnails](https://github.com/libretro-thumbnails), scaricate da Pistachio Drop (si può disattivare). Non sono in questo repository.
-- Tema Modern di ES-DE: licenza CC BY-NC-SA, uso non commerciale. Non è in questo repository, che contiene solo i colori di pistachioOS: il tema viene costruito sulla console partendo dall'originale.
+- Tema Modern di ES-DE: licenza CC BY-NC-SA, uso non commerciale. Non è in questo repository, che contiene solo i colori e le immagini di pistachioOS: il tema viene costruito sulla console partendo dall'originale.
 
 ---
 

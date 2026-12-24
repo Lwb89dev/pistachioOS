@@ -22,7 +22,8 @@ It should feel like a console that happens to run Linux, not like a computer squ
 
 ## What works today
 
-- **Boots into the game list.** [ES-DE](https://gitlab.com/es-de/emulationstation-de) is the main screen, in pistachio colours. Close a game and you are back in the list.
+- **Boots into the game list.** [ES-DE](https://gitlab.com/es-de/emulationstation-de) is the main screen. Close a game and you are back in the list.
+- **Has its own look.** Twelve colour schemes, light and dark, two of them with pixel art backgrounds, and pistachioOS boot screens from Hekate to the game list.
 - **Feels like a console.** Joy-Cons, touch and volume keys work. A short press of Power suspends, a long one turns it off.
 - **Has a safety net.** If the main screen fails, RetroArch opens. If that fails too, the original desktop comes back.
 - **Stays light.** The first RetroArch-only session used 648 MiB of RAM, against 1742 MiB with the desktop.
@@ -45,6 +46,7 @@ The companion app for Linux PCs. Drag the dumps of your own cartridges into the 
 - Recognises which console each game belongs to
 - Looks for the cover art, and lets you turn that off
 - Checks every copy, and asks before replacing anything
+- Starts a Switch in RCM mode over USB, with the latest official Hekate (needs [fusee-launcher](https://github.com/Smeat/fusee-launcher); not tested on a real console yet)
 
 **[Download it from Releases](https://github.com/Lwb89dev/pistachioOS/releases)**, or read [how it works](apps/pistachio-drop/README.md) (in Italian). The app itself is in Italian for now.
 
@@ -62,21 +64,22 @@ With Switchroot Ubuntu running and this repository copied to the console:
 
 1. On a PC with podman and qemu, build the game list package: `build/es-de/build.sh`. Copy the `.deb` from `tools/out/` into a `packages/` folder next to `build/` on the console. Without it, RetroArch is the main screen.
 2. On the Switch, run `sudo bash build/scripts/install-session.sh install`.
-3. Restart. Games live in `/userdata/roms/`, one folder per system.
+3. Optional: `sudo bash build/scripts/install-splash.sh install` replaces the Ubuntu boot screens. It only swaps pictures and keeps a copy of the original Hekate logo on the card.
+4. Restart. Games live in `/userdata/roms/`, one folder per system.
 
-Changed your mind? `sudo bash build/scripts/install-session.sh uninstall` gives the desktop back and keeps your games and saves.
+Changed your mind? `sudo bash build/scripts/install-session.sh uninstall` gives the desktop back and keeps your games and saves. `install-splash.sh uninstall` brings the Ubuntu boot screens back.
 
 ## House rules
 
 - **The internal storage is never written.** pistachioOS lives on the microSD card, and the original system stays where it is.
-- **No accounts, no telemetry.** Games run offline. Only the cover search goes online, and it is optional.
+- **No accounts, no telemetry.** Games run offline. Only Pistachio Drop goes online, on the PC: for covers, which you can turn off, and to check for a new Hekate when it opens.
 - **Measured, not promised.** A system counts as working only after it has been played on the console.
 
 ## What is next
 
 - A security review of the console and of Pistachio Drop
 - NES fixed, then more systems
-- An original look: theme, logo, icons, sounds and boot screen
+- More of an original look: icons and sounds
 - A ready-made image, `0.1.0-alpha`
 
 The [project diary](process.md) (in Italian) follows every step. For the technical side, see the [hardware tests](docs/HARDWARE_TESTS.md) and the [feasibility report](docs/FEASIBILITY_REPORT.md).
@@ -86,6 +89,7 @@ The [project diary](process.md) (in Italian) follows every step. For the technic
 | Folder | Contents |
 |---|---|
 | `apps/` | Pistachio Drop |
+| `assets/` | Logo, boot screen and theme pictures |
 | `build/` | Scripts that build, install and package everything |
 | `configs/` | What makes the console a console: session, controls, emulators, colours |
 | `docs/` | Tests and research |
